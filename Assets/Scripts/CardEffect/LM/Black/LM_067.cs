@@ -176,7 +176,7 @@ namespace DCGO.CardEffects.LM
 
                 IEnumerator AfterTrashedCards(Permanent permanent, List<CardSource> cards)
                 {
-                    trashedCount = cards.Count;
+                    trashedCount += cards.Count;
 
                     yield return null;
                 }
