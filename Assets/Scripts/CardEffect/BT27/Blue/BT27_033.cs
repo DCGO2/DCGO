@@ -75,21 +75,20 @@ namespace DCGO.CardEffects.BT27
 
             IEnumerator SharedActivateCoroutine(Hashtable hashtable, ActivateClass activateClass)
             {
-                foreach (Permanent permanent in card.Owner.Enemy.GetBattleAreaDigimons().Filter(OpponentDigimonCondition))
+                foreach (Permanent permanent in card.Owner.Enemy.GetBattleAreaPermanents().Filter(OpponentDigimonCondition))
                 {
-                    if (permanent.DigivolutionCards.Count == 0) continue;
+                    if (permanent.HasNoDigivolutionCards) continue;
 
                     yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.TrashDigivolutionCardsFromTopOrBottom(
                         targetPermanent: permanent, trashCount: 2, isFromTop: true, activateClass: activateClass));
                 }
 
-                bool OpponentSourcelessDigimonCondition(Permanent permanent, ActivateClass activateClass)
+                bool OpponentSourcelessDigimonCondition(Permanent permanent)
                 => OpponentDigimonCondition(permanent)
-                    && permanent.DigivolutionCards.Count == 0
-                    && !permanent.TopCard.CanNotBeAffected(activateClass);
+                    && permanent.HasNoDigivolutionCards;
 
                 yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.GainCanNotDigivolvePlayerEffect(
-                    permanentCondition: permanent => OpponentSourcelessDigimonCondition(permanent, activateClass),
+                    permanentCondition: OpponentSourcelessDigimonCondition,
                     cardCondition: null,
                     effectDuration: EffectDuration.UntilOpponentTurnEnd,
                     activateClass: activateClass,
@@ -97,7 +96,7 @@ namespace DCGO.CardEffects.BT27
                     effectName: "Digimon without digivolution cards can't digivolve"));
 
                 yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.GainCanNotSuspendPlayerEffect(
-                    permanentCondition: permanent => OpponentSourcelessDigimonCondition(permanent, activateClass),
+                    permanentCondition: OpponentSourcelessDigimonCondition,
                     effectDuration: EffectDuration.UntilOpponentTurnEnd,
                     activateClass: activateClass,
                     isOnlyActivePhase: false,
