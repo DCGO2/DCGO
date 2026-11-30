@@ -2,8 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System;
 using System.Linq;
-using UnityEngine;
-using Photon.Pun;
 
 public class BlastDNACondition
 {
@@ -209,8 +207,7 @@ public partial class CardEffectFactory
                     playedPermanent = new Permanent(new List<CardSource>() { selectedCardSource }) { IsSuspended = false };
 
                     yield return ContinuousController.instance.StartCoroutine(CardObjectController.CreateNewPermanent(playedPermanent, frameID));
-                    playedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => PermanentEffectFactory.DigimonEffectImmunity(playedPermanent));
-                    playedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => PermanentEffectFactory.OptionEffectImmunity(playedPermanent));
+                    playedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent));
                 }
 
                 int[] JogressEvoRootsFrameIDs = { 0, 0 };
