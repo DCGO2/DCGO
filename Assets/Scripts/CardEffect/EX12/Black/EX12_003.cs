@@ -54,8 +54,11 @@ namespace DCGO.CardEffects.EX12
                 {
                     foreach (Permanent permanent in allowedPermanents)
                     {
-                        return cardSource.EqualsTraits("ME")
-                            && cardSource.CanJogressFromTargetPermanent(permanent, true);
+                        if (cardSource.EqualsTraits("ME")
+                            && cardSource.CanJogressFromTargetPermanent(permanent, true))
+                        {
+                            return true;
+                        }
                     }
 
                     return false;
