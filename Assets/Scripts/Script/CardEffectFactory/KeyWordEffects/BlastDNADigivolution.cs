@@ -207,7 +207,7 @@ public partial class CardEffectFactory
                     playedPermanent = new Permanent(new List<CardSource>() { selectedCardSource }) { IsSuspended = false };
 
                     yield return ContinuousController.instance.StartCoroutine(CardObjectController.CreateNewPermanent(playedPermanent, frameID));
-                    playedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent));
+                    playedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent, card));
                 }
 
                 int[] JogressEvoRootsFrameIDs = { 0, 0 };
