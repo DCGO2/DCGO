@@ -186,7 +186,7 @@ public partial class PermanentEffectFactory
     #endregion
 
     #region Effect Immunity
-    public static CanNotAffectedClass EffectImmunity(Permanent permanent, CardSource cardSource = null)
+    public static CanNotAffectedClass EffectImmunity(Permanent permanent, CardSource card = null)
     {
         if (permanent == null || permanent.TopCard == null) return null;
 
@@ -203,10 +203,10 @@ public partial class PermanentEffectFactory
 
         bool SkillCondition(ICardEffect cardEffect)
         {
-            if (cardSource == null)
+            if (card == null)
                 return true;
 
-            return cardEffect.EffectSourceCard != cardSource;
+            return cardEffect.EffectSourceCard != card;
         }
 
         CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
