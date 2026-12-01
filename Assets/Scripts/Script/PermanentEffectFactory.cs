@@ -203,9 +203,8 @@ public partial class PermanentEffectFactory
 
         bool SkillCondition(ICardEffect cardEffect)
         {
-            return card == null
-                ? cardEffect.EffectSourceCard != permanent.TopCard
-                : cardEffect.EffectSourceCard != card;
+            return cardEffect.EffectSourceCard != permanent.TopCard
+                && cardEffect.EffectSourceCard != card;
         }
 
         CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
