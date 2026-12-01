@@ -446,13 +446,8 @@ namespace DCGO.CardEffects.BT17
                                 }
                             }
 
-                            if (0 <= frameID && frameID < card.Owner.fieldCardFrames.Count)
-                            {
-                                var playedPermanent = new Permanent(new List<CardSource>() { selectedCardSource }) { IsSuspended = false };
-
-                                yield return ContinuousController.instance.StartCoroutine(
-                                    CardObjectController.CreateNewPermanent(playedPermanent, frameID));
-                            }
+                            yield return ContinuousController.instance.StartCoroutine(
+                                CardObjectController.CreateDNADigivolvePermanent(selectedCardSource, card, frameID));
 
                             if (selectedLevel7.CanJogressFromTargetPermanent(selectedPermanent, false))
                             {

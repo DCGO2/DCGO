@@ -192,7 +192,6 @@ public partial class CardEffectFactory
             {
                 selectedCardSource = cardSource;
 
-                Permanent playedPermanent;
                 int frameID = -1;
 
                 FieldCardFrame preferredFrame = selectedCardSource.PreferredFrame();
@@ -202,13 +201,8 @@ public partial class CardEffectFactory
                     frameID = preferredFrame.FrameID;
                 }
 
-                if (0 <= frameID && frameID < card.Owner.fieldCardFrames.Count)
-                {
-                    playedPermanent = new Permanent(new List<CardSource>() { selectedCardSource }) { IsSuspended = false };
-
-                    yield return ContinuousController.instance.StartCoroutine(CardObjectController.CreateNewPermanent(playedPermanent, frameID));
-                    playedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent, card));
-                }
+                yield return ContinuousController.instance.StartCoroutine(
+                    CardObjectController.CreateDNADigivolvePermanent(selectedCardSource, card, frameID));
 
                 int[] JogressEvoRootsFrameIDs = { 0, 0 };
 

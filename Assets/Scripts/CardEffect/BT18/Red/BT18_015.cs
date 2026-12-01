@@ -378,12 +378,8 @@ namespace DCGO.CardEffects.BT18
                         Permanent playedPermanent = null;
                         int frameID = selectedCardSource.PreferredFrame().FrameID;
 
-                        if (0 <= frameID && frameID < card.Owner.fieldCardFrames.Count)
-                        {
-                            playedPermanent = new Permanent(new List<CardSource>() { selectedCardSource }) { IsSuspended = false };
-
-                            yield return ContinuousController.instance.StartCoroutine(CardObjectController.CreateNewPermanent(playedPermanent, frameID));
-                        }
+                        yield return ContinuousController.instance.StartCoroutine(
+                            CardObjectController.CreateDNADigivolvePermanent(selectedCardSource, card, frameID));
                         #endregion
 
                         int[] JogressEvoRootsFrameIDs = { playedPermanent.PermanentFrame.FrameID, selectedPermanent.PermanentFrame.FrameID };
