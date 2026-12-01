@@ -529,7 +529,7 @@ public class CardObjectController : MonoBehaviour
             yield return ContinuousController.instance.StartCoroutine(
                 CardObjectController.CreateNewPermanent(playedPermanent, frameID));
 
-            playedPermanent.UntilOpponentTurnEndEffects.Add(
+            playedPermanent.UntilEachTurnEndEffects.Add(
                 (_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent, card));
 
             onCreated?.Invoke(playedPermanent);
@@ -1048,7 +1048,6 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
-
     #region Add card to security
     public static IEnumerator AddSecurityCard(
         CardSource cardSource,
@@ -1105,8 +1104,6 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
-
-
     #region Trigger on place to security
     public static IEnumerator TriggerOnSendToSecurity(CardSource cardSource, bool faceUp = false)
     {
@@ -1123,7 +1120,6 @@ public class CardObjectController : MonoBehaviour
                 EffectTiming.OnSendToSecurity));
     }
     #endregion
-
 
     #region Shuffle
     public static IEnumerator Shuffle(Player player)
