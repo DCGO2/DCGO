@@ -144,7 +144,7 @@ namespace DCGO.CardEffects.BT27
                                 yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.GainCanNotBeDeletedByBattle(
                                     targetPermanent: permanent,
                                     canNotBeDestroyedByBattleCondition: CanNotBeDestroyedByBattleCondition,
-                                    effectDuration: EffectDuration.UntilOpponentTurnEnd,
+                                    effectDuration: EffectDuration.UntilEachTurnEnd,
                                     activateClass: activateClass,
                                     effectName: "Can't be deleted in battle"));
                             }
