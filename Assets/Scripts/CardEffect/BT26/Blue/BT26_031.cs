@@ -264,7 +264,7 @@ namespace DCGO.CardEffects.BT26
                          willTrash = GManager.instance.userSelectionManager.SelectedBoolValue;
                     }
 
-                    if (willTrash && selectedTarget != null)
+                    if (willTrash)
                     {
                         yield return ContinuousController.instance.StartCoroutine(new IDestroySecurity(
                             player: card.Owner,
@@ -272,7 +272,7 @@ namespace DCGO.CardEffects.BT26
                             cardEffect: activateClass,
                             fromTop: true).DestroySecurity());
 
-                        yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ChangeDigimonDP(targetPermanent: selectedTarget, changeValue: -5000, effectDuration: EffectDuration.UntilOpponentTurnEnd, activateClass: activateClass));
+                        if (selectedTarget != null) yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ChangeDigimonDP(targetPermanent: selectedTarget, changeValue: -5000, effectDuration: EffectDuration.UntilOpponentTurnEnd, activateClass: activateClass));
                     }
                 }
             }
