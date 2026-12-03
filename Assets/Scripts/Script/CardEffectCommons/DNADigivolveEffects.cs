@@ -392,9 +392,9 @@ public partial class CardEffectCommons
                             CardObjectController.CreateDNADigivolvePermanent(
                                 selectedCardSource,
                                 activateClass.EffectSourceCard,
-                                selectedCardSource.PreferredFrame().FrameID));
+                                selectedCardSource.PreferredFrame().FrameID,
+                                createdPermanent => playedPermanent = createdPermanent));
                     }
-
                 }
             }
             else
