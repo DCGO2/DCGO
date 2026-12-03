@@ -16,7 +16,7 @@ public partial class CardEffectCommons
         OverrideBaseCardNameClass OverrideBaseCardNameClass = new OverrideBaseCardNameClass();
         OverrideBaseCardNameClass.SetUpICardEffect($"Original card name is [{newName}]", CanUseCondition1, card);
         OverrideBaseCardNameClass.SetUpOverrideBaseCardNamesClass(changeBaseCardNames: ChangeCardNames);
-        selectedPermanent.UntilOpponentTurnEndEffects.Add((_timing) => OverrideBaseCardNameClass);
+        selectedPermanent.UntilOwnerTurnEndEffects.Add((_timing) => OverrideBaseCardNameClass);
 
         bool CanUseCondition1(Hashtable hashtable)
         {
