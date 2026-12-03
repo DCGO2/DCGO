@@ -231,7 +231,7 @@ namespace DCGO.CardEffects.LM
                                 switch (selectedCategory)
                                 {
                                     case CardKind.Digimon:
-                                        if (cardEffect.IsDigimonEffect || cardEffect.EffectSourceCard.IsDigimon)
+                                        if (cardEffect.IsDigimonEffect)
                                         {
                                             return true;
                                         }
@@ -243,7 +243,7 @@ namespace DCGO.CardEffects.LM
                                         }
                                         break;
                                     case CardKind.Option:
-                                        if (cardEffect.IsOptionEffect || cardEffect.EffectSourceCard.IsOption)
+                                        if (cardEffect.IsOptionEffect)
                                         {
                                             return true;
                                         }
