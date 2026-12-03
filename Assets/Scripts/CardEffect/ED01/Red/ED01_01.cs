@@ -97,15 +97,15 @@ namespace DCGO.CardEffects.ED01
             #region Your Turn
             bool PermanentCondition(Permanent permanent)
             {
-                return permanent.TopCard != null
-                    && permanent.TopCard.EqualsCardName("Kanata Hondou");
+                return CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(permanent, card)
+                    && permanent.TopCard.EqualsCardName("Kanata Hondo");
             }
 
             bool CanUseCondition1()
             {
                 return CardEffectCommons.IsExistOnBattleAreaDigimon(card)
                     && CardEffectCommons.IsOwnerTurn(card)
-                    && CardEffectCommons.HasMatchConditionOwnersPermanent(card, PermanentCondition);
+                    && CardEffectCommons.HasMatchConditionPermanent(PermanentCondition);
             }
 
             bool CanUseCondition2(Hashtable hashtable)
