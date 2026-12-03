@@ -137,7 +137,7 @@ namespace DCGO.CardEffects.LM
             if(timing == EffectTiming.OnStartTurn)
             {
                 ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect("Choose 1 category", CanUseCondition, card);
+                activateClass.SetUpICardEffect("Choose 1 category, reveal enemy top deck, if called same card category, gain immunity to called category of effects", CanUseCondition, card);
                 activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
                 cardEffects.Add(activateClass);
 
@@ -207,17 +207,14 @@ namespace DCGO.CardEffects.LM
                         if (revealedCards[0].CardKinds.Contains(selectedCategory))
                         {
                             CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
-                            canNotAffectedClass.SetUpICardEffect($"Isn't affected by opponent's {selectedCategory}'s effects", CanUseCondition, card);
+                            canNotAffectedClass.SetUpICardEffect($"Isn't affected by opponent's {selectedCategory}'s effects", CanUseCondition, selectedPermanent.TopCard);
                             canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
                             selectedPermanent.UntilEachTurnEndEffects.Add((_timing) => canNotAffectedClass);
 
                             #region Log
                             string log = "";
-
-                            
                             log += $"\n{card.BaseENGCardNameFromEntity}({card.CardID}) Immunity:";
                             log += $"\n{selectedCategory} effects";
-
                             log += "\n";
 
                             PlayLog.OnAddLog?.Invoke(log);
@@ -234,7 +231,7 @@ namespace DCGO.CardEffects.LM
                                 switch (selectedCategory)
                                 {
                                     case CardKind.Digimon:
-                                        if (cardEffect.IsDigimonEffect || cardEffect.EffectSourceCard.IsDigimon)
+                                        if (cardEffect.IsDigimonEffect)
                                         {
                                             return true;
                                         }
@@ -246,7 +243,7 @@ namespace DCGO.CardEffects.LM
                                         }
                                         break;
                                     case CardKind.Option:
-                                        if (cardEffect.EffectSourceCard.IsOption)
+                                        if (cardEffect.IsOptionEffect)
                                         {
                                             return true;
                                         }
