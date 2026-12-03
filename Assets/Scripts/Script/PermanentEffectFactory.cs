@@ -51,7 +51,7 @@ public partial class PermanentEffectFactory
     }
     #endregion
 
-    #region Effect of a Permanent to Delete Itself
+    #region Effect of a Permanent to Bounce Itself
     public static ActivateClass BounceSelfEffect(Permanent permanent, ICardEffect cardEffect, bool bounceOnOwnturn = true, bool bounceOnOpponentsTurn = true)
     {
         if (permanent == null || permanent.TopCard == null) return null;
@@ -122,7 +122,6 @@ public partial class PermanentEffectFactory
         canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
         canNotAffectedClass.SetEffectSourcePermanent(permanent);
         return canNotAffectedClass;
-
     }
     #endregion
 
@@ -154,7 +153,65 @@ public partial class PermanentEffectFactory
         canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
         canNotAffectedClass.SetEffectSourcePermanent(permanent);
         return canNotAffectedClass;
+    }
+    #endregion
 
+    #region Opponent Effect Immunity
+    public static CanNotAffectedClass OpponentEffectImmunity(Permanent permanent)
+    {
+        if (permanent == null || permanent.TopCard == null) return null;
+
+        bool CanUseCondition1(Hashtable hashtable)
+        {
+            return CardEffectCommons.IsExistOnBattleAreaDigimon(permanent.TopCard);
+        }
+
+        bool CardCondition(CardSource cardSource)
+        {
+            return cardSource == permanent.TopCard
+                && CardEffectCommons.IsExistOnBattleAreaDigimon(permanent.TopCard);
+        }
+
+        bool SkillCondition(ICardEffect cardEffect)
+        {
+            return CardEffectCommons.IsOpponentEffect(cardEffect, permanent.TopCard);
+        }
+
+        CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
+        canNotAffectedClass.SetUpICardEffect("Not affected by opponent's effects", CanUseCondition1, permanent.TopCard);
+        canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
+        canNotAffectedClass.SetEffectSourcePermanent(permanent);
+        return canNotAffectedClass;
+    }
+    #endregion
+
+    #region Effect Immunity
+    public static CanNotAffectedClass EffectImmunity(Permanent permanent, CardSource card = null)
+    {
+        if (permanent == null || permanent.TopCard == null) return null;
+
+        bool CanUseCondition1(Hashtable hashtable)
+        {
+            return CardEffectCommons.IsExistOnBattleAreaDigimon(permanent.TopCard);
+        }
+
+        bool CardCondition(CardSource cardSource)
+        {
+            return cardSource == permanent.TopCard
+                && CardEffectCommons.IsExistOnBattleAreaDigimon(permanent.TopCard);
+        }
+
+        bool SkillCondition(ICardEffect cardEffect)
+        {
+            return cardEffect.EffectSourceCard != permanent.TopCard
+                && cardEffect.EffectSourceCard != card;
+        }
+
+        CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
+        canNotAffectedClass.SetUpICardEffect("Not affected by effects", CanUseCondition1, permanent.TopCard);
+        canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
+        canNotAffectedClass.SetEffectSourcePermanent(permanent);
+        return canNotAffectedClass;
     }
     #endregion
 

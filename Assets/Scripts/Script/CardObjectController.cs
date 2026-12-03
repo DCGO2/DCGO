@@ -1,11 +1,12 @@
-﻿using Photon.Pun;
+﻿using DG.Tweening;
+using Photon.Pun;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using Hashtable = ExitGames.Client.Photon.Hashtable;
 using UnityEngine.UI;
-using DG.Tweening;
+using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 //Card-related operations
 public class CardObjectController : MonoBehaviour
@@ -503,6 +504,35 @@ public class CardObjectController : MonoBehaviour
                     fieldPermanentCard.gameObject.SetActive(false);
                 }
             }
+        }
+    }
+    #endregion
+
+    #region Create DNA Digivolve Permanent
+    public static IEnumerator CreateDNADigivolvePermanent(
+        CardSource selectedCardSource,
+        CardSource card,
+        int frameID,
+        Action<Permanent> onCreated = null)
+    {
+        if (selectedCardSource == null || card == null)
+            yield break;
+
+        if (0 <= frameID && frameID < card.Owner.fieldCardFrames.Count)
+        {
+            Permanent playedPermanent = new Permanent(
+                new List<CardSource>() { selectedCardSource })
+            {
+                IsSuspended = false
+            };
+
+            yield return ContinuousController.instance.StartCoroutine(
+                CardObjectController.CreateNewPermanent(playedPermanent, frameID));
+
+            playedPermanent.UntilEachTurnEndEffects.Add(
+                (_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent, card));
+
+            onCreated?.Invoke(playedPermanent);
         }
     }
     #endregion
@@ -1018,7 +1048,6 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
-
     #region Add card to security
     public static IEnumerator AddSecurityCard(
         CardSource cardSource,
@@ -1075,8 +1104,6 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
-
-
     #region Trigger on place to security
     public static IEnumerator TriggerOnSendToSecurity(CardSource cardSource, bool faceUp = false)
     {
@@ -1093,7 +1120,6 @@ public class CardObjectController : MonoBehaviour
                 EffectTiming.OnSendToSecurity));
     }
     #endregion
-
 
     #region Shuffle
     public static IEnumerator Shuffle(Player player)
