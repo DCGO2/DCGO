@@ -23,7 +23,7 @@ namespace DCGO.CardEffects.BT27
             if (timing == EffectTiming.OnAllyAttack)
             {
                 ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect("By suspending this Tamer, place top 2 deck cards face down under this Tamer, then may use 1 black [BEATBREAK] Option", CanUseCondition, card);
+                activateClass.SetUpICardEffect("By suspending this Tamer, place top 2 deck cards face down under this Tamer, then if enemy turn, may trash 4 face down sources to use 1 black [BEATBREAK] Option", CanUseCondition, card);
                 activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
                 activateClass.SetIsSkippable(true);
                 cardEffects.Add(activateClass);
@@ -116,7 +116,7 @@ namespace DCGO.CardEffects.BT27
 
                         if (!GManager.instance.userSelectionManager.SelectedBoolValue) yield break;
 
-                        yield return StartCoroutine(CardEffectCommons.TrashTamerBottomFaceDownSources(card, activateClass, 2, successProcess: SuccessProcess()));
+                        yield return StartCoroutine(CardEffectCommons.TrashTamerBottomFaceDownSources(card, activateClass, 4, successProcess: SuccessProcess()));
                         #endregion
 
                         IEnumerator SuccessProcess()
