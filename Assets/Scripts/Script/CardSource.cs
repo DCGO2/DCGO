@@ -140,7 +140,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (IsDigimon && Owner.GetBattleAreaDigimons().Some(permanent => CanPlayCardTargetFrame(permanent.PermanentFrame, true, null)))
+            if (IsDigimon && Owner.GetFieldPermanents().Some(permanent => CanPlayCardTargetFrame(permanent.PermanentFrame, true, null)))
             {
                 return true;
             }
@@ -710,19 +710,25 @@ public class CardSource : MonoBehaviour
             {
                 if (Owner.CanReduceCost(null, this))
                 {
-                    //AI
-                    if (!(!Owner.isYou && GManager.instance.IsAI))
+                    SelectAssemblyClass selectAssemblyClass = GManager.instance.GetComponent<SelectAssemblyClass>();
+
+                    if (checkAvailability)
                     {
-                        if (checkAvailability)
+                        //AI
+                        if (!(!Owner.isYou && GManager.instance.IsAI))
                         {
-                            return 0;
+                            // Assembly's discount stacks additively with whatever cost was already computed
+                            // (e.g. a foreign ability's own reduced/fixed cost) - it doesn't replace it. Only
+                            // apply it here when the player genuinely has valid material available right now;
+                            // otherwise leave Cost untouched so the real (possibly foreign-reduced) cost is used.
+                            if (selectAssemblyClass != null && selectAssemblyClass.CanFulfillConditions(this))
+                            {
+                                Cost -= assemblyCondition.reduceCost;
+                            }
                         }
                     }
-
-                    if (!checkAvailability)
+                    else
                     {
-                        SelectAssemblyClass selectAssemblyClass = GManager.instance.GetComponent<SelectAssemblyClass>();
-
                         if (selectAssemblyClass != null)
                         {
                             if (selectAssemblyClass.playCard == this)
@@ -1038,8 +1044,21 @@ public class CardSource : MonoBehaviour
 
     #region whether this card can declare skill
 
-    public bool CanDeclareSkill => CanDeclareSkillList.Count > 0;
+    public bool CanDeclareSkill => EffectList(EffectTiming.OnDeclaration)
+        .Any(cardEffect => cardEffect is ActivateICardEffect && cardEffect.CanUse(null));
 
+    #endregion
+
+    #region  whether this card can declare a Link skill
+    public bool CanDeclareLinkSkill => EffectList(EffectTiming.OnDeclaration)
+        .Any(cardEffect => cardEffect is ActivateICardEffect && cardEffect.CanUse(null) && cardEffect.EffectName.StartsWith("Link (Cost:"));
+    
+    #endregion
+
+    #region  whether this card can declare a [Main] skill
+    public bool CanDeclareMainSkill => EffectList(EffectTiming.OnDeclaration)
+        .Any(cardEffect => cardEffect is ActivateICardEffect && cardEffect.CanUse(null) && cardEffect.EffectDiscription.Contains("[Main]"));
+    
     #endregion
 
     #region effect list that this card can declare
@@ -1385,13 +1404,26 @@ public class CardSource : MonoBehaviour
             }
             #endregion
 
+            List<IChangeBaseCardNameEffect> changeEffects = new List<IChangeBaseCardNameEffect>();
+            List<IOverrideBaseCardNameEffect> overrideEffects = new List<IOverrideBaseCardNameEffect>();
+
             #region card effects that change base card names
 
             if (isDigivolutionCard)
             {
-                EffectList_ExceptAddedEffects(EffectTiming.None)
-                    .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                    .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                foreach(ICardEffect cardEffect in EffectList_ExceptAddedEffects(EffectTiming.None))
+                {
+                    if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            changeEffects.Add(changeEffect);
+                    }
+                    if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            overrideEffects.Add(overrideEffect);
+                    }
+                }
             }
             else
             {
@@ -1399,35 +1431,72 @@ public class CardSource : MonoBehaviour
 
                 if (PermanentOfThisCard() == null)
                 {
-                    EffectList(EffectTiming.None)
-                        .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                        .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                    foreach(ICardEffect cardEffect in EffectList(EffectTiming.None))
+                    {
+                        if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                        {
+                            if (cardEffect.CanUse(null))
+                                changeEffects.Add(changeEffect);
+                        }
+                        if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                        {
+                            if (cardEffect.CanUse(null))
+                                overrideEffects.Add(overrideEffect);
+                        }
+                    }
                 }
 
                 #endregion
 
                 #region the effects of permanents
-
-                GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
+                var permanentEffects = GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
                     .Map(player => player.GetFieldPermanents())
                     .Flat()
                     .Map(permanent => permanent.EffectList(EffectTiming.None))
-                    .Flat()
-                    .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                    .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                    .Flat();
 
+                foreach(ICardEffect cardEffect in permanentEffects)
+                {
+                    if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            changeEffects.Add(changeEffect);
+                    }
+                    if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            overrideEffects.Add(overrideEffect);
+                    }
+                }
                 #endregion
 
                 #region the effects of players
 
-                GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
+                var playerEffects = GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
                     .Map(player => player.EffectList(EffectTiming.None))
-                    .Flat()
-                    .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                    .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                    .Flat();
 
+                foreach(ICardEffect cardEffect in playerEffects)
+                {
+                    if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            changeEffects.Add(changeEffect);
+                    }
+                    if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            overrideEffects.Add(overrideEffect);
+                    }
+                }
                 #endregion
             }
+
+            #region apply change effects, then override effects
+            changeEffects.ForEach(changeEffect => baseCardNames = changeEffect.ChangeBaseCardNames(baseCardNames, this));
+
+            overrideEffects.ForEach(overrideEffect => baseCardNames = overrideEffect.OverrideBaseCardNames(baseCardNames, this));
+            #endregion
 
             #endregion
 
@@ -1485,12 +1554,22 @@ public class CardSource : MonoBehaviour
         string replaced = name.Replace(" ", "");
         string lower = name.ToLower();
 
-        return CardNames.Some((cardName) =>
+        return CardNames.Filter(cardName => !cardName.Contains(CardEffectFactory.NAME_SEPARATOR)).Some((cardName) =>
         cardName.Equals(name)
         || cardName.Equals(replaced)
         || cardName.Replace(" ", "").Equals(replaced)
         || cardName.Equals(lower)
         || cardName.ToLower().Equals(lower));
+    }
+
+    /// <summary>
+    /// Convenience method for checking multiple names at once
+    /// </summary>
+    /// <param name="names">List of names to check</param>
+    /// <returns>True if any card name matches any given name</returns>
+    public bool EqualsCardNames(params string[] names)
+    {
+        return names.Any(name => EqualsCardName(name));
     }
 
     #endregion
@@ -1517,6 +1596,16 @@ public class CardSource : MonoBehaviour
         || cardName.Contains(replaced)
         || cardName.Contains(lower)
         || cardName.ToLower().Contains(lower));
+    }
+
+    /// <summary>
+    /// Convenience method for checking multiple names at once
+    /// </summary>
+    /// <param name="names">List of names to check</param>
+    /// <returns>True if card contains any of the given neames in its names</returns>
+    public bool ContainsCardNames(params string[] names)
+    {
+        return names.Any(name => ContainsCardName(name));
     }
 
     #endregion
@@ -1598,7 +1687,8 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Some((cardName) => (cardName.Contains("Greymon") || cardName.Contains("greymon"))
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Greymon") || cardName.Contains("greymon"))
             && cardName != "DoruGreymon"
             && cardName != "BurningGreymon"
             && cardName != "DexDoruGreymon"))
@@ -1618,7 +1708,8 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Some((cardName) => (cardName.Contains("Garurumon") || cardName.Contains("garurumon"))
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Garurumon") || cardName.Contains("garurumon"))
             && cardName != "KendoGarurumon"))
             {
                 return true;
@@ -1636,8 +1727,28 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
             && cardName != "Blimpmon"))
+            {
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    #endregion
+
+    #region whether this card has at least 1 card name that contains "Agumon"
+
+    public bool HasAgumonName
+    {
+        get
+        {
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Agumon") || cardName.Contains("agumon"))
+            && cardName != "Pagumon"))
             {
                 return true;
             }
@@ -1654,7 +1765,8 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Some((cardName) => (cardName.Contains("Dramon") || cardName.Contains("dramon"))
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Dramon") || cardName.Contains("dramon"))
             && cardName != "Indramon"))
             {
                 return true;
@@ -1666,9 +1778,29 @@ public class CardSource : MonoBehaviour
 
     #endregion
 
+    #region whether this card has at least 1 card name that contains "Veemon"
+
+    public bool HasVeemonName
+    {
+        get
+        {
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Veemon") || cardName.Contains("veemon"))
+            && cardName != "DemiVeemon"))
+            {
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    #endregion
+
+
     #region whether this card has at least 1 card name that contains "AAntibody"
 
-    public bool HasXAntiBodyName => CardNames.Some(DataBase.IsContainingXAntibodyString);
+    public bool HasXAntiBodyName => CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0]).Some(DataBase.IsContainingXAntibodyString);
 
     #endregion
 
@@ -2134,6 +2266,11 @@ public class CardSource : MonoBehaviour
             DataBase.ReplaceToASCII(_cEntity_Base.SecurityEffectDiscription_ENG),
             DataBase.ReplaceToASCII(_cEntity_Base.OptionEffect),
         };
+
+        foreach (string name in CardNames)
+        {
+            checkStrings.Add(DataBase.ReplaceToASCII(name));
+        }
 
         if (HasAssembly)
         {
@@ -3798,6 +3935,16 @@ public class CardSource : MonoBehaviour
         }
     }
 
+    #endregion
+
+    #region whether this card has "ALYSION" trait
+    public bool HasAlysionTraits
+    {
+        get
+        {
+            return EqualsTraits("ALYSION");
+        }
+    }
     #endregion
 
     #region whether this card has "Shambala" trait

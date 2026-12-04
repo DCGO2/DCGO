@@ -1385,7 +1385,7 @@ public class PlayPermanentClass
 
                             foreach (ICardEffect effect in _targetPermanent.TopCard.cEntity_EffectController.UseEffectsThisTurn)
                             {
-                                if (effect.OriginalEffectSourceCard is not null)
+                                if (effect.OriginalEffectSourceCard != null)
                                 {
                                     card.cEntity_EffectController.UseEffectsThisTurn.Add(effect);
                                 }
@@ -1803,6 +1803,7 @@ public class UseOptionClass
                 {
                     if (cardEffect.CanUse(hashtable))
                     {
+                        cardEffect.SetIsOptionEffect(true);
                         yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.ActivateEffectProcess(
                                                     cardEffect,
                                                     hashtable));
@@ -1943,15 +1944,17 @@ public class DrawClass
     public IEnumerator Draw()
     {
         if (_drawCount <= 0) yield break;
-        if (_player.LibraryCards.Count <= 0) yield break;
+        if (!_player.LibraryCards.Any(cardSource => !cardSource.IsBeingRevealed)) yield break;
 
         List<CardSource> DrawCards = new List<CardSource>();
 
         for (int i = 0; i < _drawCount; i++)
         {
-            if (_player.LibraryCards.Count > 0)
+            List<CardSource> drawableCards = _player.LibraryCards.Filter(cardSource => !cardSource.IsBeingRevealed);
+
+            if (drawableCards.Count > 0)
             {
-                CardSource DrawCard = _player.LibraryCards[0];
+                CardSource DrawCard = drawableCards[0];
 
                 yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveFromAllArea(DrawCard));
 
@@ -3648,6 +3651,7 @@ public class IPutSecurityPermanent
 
         #endregion
 
+
         #region place permanent to security
 
         yield return ContinuousController.instance.StartCoroutine(_permanent.DiscardEvoRoots());
@@ -3657,25 +3661,174 @@ public class IPutSecurityPermanent
         {
             if (!topCard.IsDigiEgg)
             {
-                yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddSecurityCard(topCard, faceUp: _isFaceup));
-
-                if (!_isFaceup)
-                    topCard.SetReverse();
-                else
-                    topCard.SetFace();
-
-                if (!_toTop)
-                {
-                    topCard.Owner.SecurityCards.Remove(topCard);
-                    topCard.Owner.SecurityCards.Add(topCard);
-                }
-
-                yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().CreateRecoveryEffect(topCard.Owner));
-                yield return ContinuousController.instance.StartCoroutine(new IAddSecurity(topCard).AddSecurity());
+                yield return ContinuousController.instance.StartCoroutine(
+                    CardObjectController.AddSecurityCard(
+                        topCard,
+                        toTop: _toTop,
+                        faceUp: _isFaceup));
             }
             else
             {
-                yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddLibraryBottomCards(new List<CardSource>() { topCard }, cardEffect: cardEffect));
+                yield return ContinuousController.instance.StartCoroutine(
+                    CardObjectController.AddLibraryBottomCards(
+                        new List<CardSource>() { topCard },
+                        cardEffect: cardEffect));
+            }
+        }
+
+        #endregion
+    }
+}
+
+#endregion
+
+#region Place multiple permanents simultaneously to security
+
+public class IPutMultipleSecurityPermanent
+{
+    public IPutMultipleSecurityPermanent(List<Permanent> permanents, Hashtable hashtable, bool toTop, bool isFaceup = false)
+    {
+        _permanents = permanents;
+        _hashtable = hashtable;
+        _toTop = toTop;
+        _isFaceup = isFaceup;
+    }
+
+    List<Permanent> _permanents = null;
+    Hashtable _hashtable = new Hashtable();
+    bool _toTop = false;
+    bool _isFaceup = false;
+    public List<Permanent> PlacedPermanents { get; private set; } = new List<Permanent>();
+    public bool IsPlacedSecurity(Permanent permanent)
+    {
+        return PlacedPermanents.Contains(permanent);
+    }
+
+    public IEnumerator PutSecurity()
+    {
+        if (_permanents == null) yield break;
+        ICardEffect cardEffect = CardEffectCommons.GetCardEffectFromHashtable(_hashtable);
+
+        _permanents = _permanents.Filter(permanent =>
+            permanent != null
+            && permanent.TopCard != null
+            && (cardEffect == null ||
+            (!permanent.TopCard.CanNotBeAffected(cardEffect)
+            && permanent.CanBeRemoved())));
+
+        if (_permanents.Count == 0) yield break;
+
+        _permanents.ForEach(permanent => permanent.willBeRemoveField = true);
+
+        #region "When permanents would remove field" effect
+
+        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing_CutIn.StackSkillInfos(
+            CardEffectCommons.WhenPermanentWouldRemoveFieldCheckHashtable(
+                _permanents,
+                cardEffect,
+                null
+            ),
+            EffectTiming.WhenRemoveField));
+
+        if (GManager.instance.autoProcessing_CutIn.HasAwaitingActivateEffects())
+        {
+            _permanents.ForEach(permanent => permanent.ShowWillRemoveFieldEffect());
+
+            //effect
+            yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing_CutIn.ShrinkSecurityDigimonDisplay());
+
+            // cut in effect process
+            yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing_CutIn.TriggeredSkillProcess(false, null));
+
+            _permanents.ForEach(permanent => permanent.HideWillRemoveFieldEffect());
+        }
+
+        #endregion
+
+        //fix remove target permanents
+        List<Permanent> targetPermanents_Fixed = _permanents.Filter(permanent =>
+            permanent != null
+            && permanent.TopCard != null
+            && permanent.willBeRemoveField);
+
+        #region add log
+
+        string log = "";
+        string fromString = _toTop ? "top" : "bottom";
+
+        log += $"\nPut cards on {fromString} of security:";
+
+        foreach (Permanent permanent in targetPermanents_Fixed)
+        {
+            log += $"\n{permanent.TopCard.BaseENGCardNameFromEntity}({permanent.TopCard.CardID})";
+        }
+
+        log += "\n";
+
+        PlayLog.OnAddLog?.Invoke(log);
+
+        #endregion
+
+        List<CardSource> placedCards = targetPermanents_Fixed.Map(permanent => permanent.TopCard);
+
+        #region show cards
+
+       if (_toTop)
+        {
+            yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().ShowCardEffect(placedCards, "Security Top Cards", true, true));
+        }
+        else
+        {
+            yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().ShowCardEffect(placedCards, "Security Bottom Cards", true, true));
+        }
+
+        #endregion
+
+        #region "When permanents leave the battle area" effect
+
+        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(
+            CardEffectCommons.OnDeletionHashtable(
+                targetPermanents_Fixed,
+                cardEffect,
+                null,
+                false
+            ),
+            EffectTiming.OnLeaveFieldAnyone));
+
+        #endregion
+
+        #region place permanent to security
+        foreach(Permanent _permanent in targetPermanents_Fixed)
+        {
+            CardSource topCard = _permanent.TopCard;
+            
+            yield return ContinuousController.instance.StartCoroutine(_permanent.DiscardEvoRoots());
+            yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveField(_permanent));
+
+            if (!topCard.IsToken)
+            {
+                if (!topCard.IsDigiEgg)
+                {
+                    yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddSecurityCard(topCard, faceUp: _isFaceup));
+
+                    if (!_isFaceup)
+                        topCard.SetReverse();
+                    else
+                        topCard.SetFace();
+
+                    if (!_toTop)
+                    {
+                        topCard.Owner.SecurityCards.Remove(topCard);
+                        topCard.Owner.SecurityCards.Add(topCard);
+                    }
+
+                    yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().CreateRecoveryEffect(topCard.Owner));
+                    yield return ContinuousController.instance.StartCoroutine(new IAddSecurity(topCard).AddSecurity());
+                }
+                else
+                {
+                    yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddLibraryBottomCards(new List<CardSource>() { topCard }, cardEffect: cardEffect));
+                }
             }
         }
 
@@ -4476,18 +4629,20 @@ public class IDestroySecurity
 
 public class IBattle
 {
-    public IBattle(Permanent AttackingPermanent, Permanent DefendingPermanent, CardSource DefendingCard, bool IsWithoutAttack = false)
+    public IBattle(Permanent AttackingPermanent, Permanent DefendingPermanent, CardSource DefendingCard, bool IsWithoutAttack = false, bool CompareDigivolutionCards = false)
     {
         this.AttackingPermanent = AttackingPermanent;
         this.DefendingPermanent = DefendingPermanent;
         this.DefendingCard = DefendingCard;
         this.IsWithoutAttack = IsWithoutAttack;
+        this.CompareDigivolutionCards = CompareDigivolutionCards;
     }
 
     public Permanent AttackingPermanent { get; private set; } = null;
     public Permanent DefendingPermanent { get; private set; } = null;
     CardSource DefendingCard { get; set; } = null;
     bool IsWithoutAttack { get; set; } = false;
+    bool CompareDigivolutionCards { get; set; } = false; //Iceclad existed first, this is specifically for battle by effect comparing digiviolution cards without having Iceclad
     public Hashtable hashtable { get; set; } = new Hashtable();
 
     public Permanent enemyPermanent(Permanent permanent)
@@ -4511,7 +4666,7 @@ public class IBattle
     {
         int statCheck;
 
-        if (AttackingPermanent.HasIceclad || DefendingPermanent.HasIceclad)
+        if (AttackingPermanent.HasIceclad || DefendingPermanent.HasIceclad || CompareDigivolutionCards)
             statCheck = AttackingPermanent.DigivolutionCards.Count - DefendingPermanent.DigivolutionCards.Count;
         else
             statCheck = AttackingPermanent.DP - DefendingPermanent.DP;
@@ -4725,11 +4880,16 @@ public class IBattle
                 List<Permanent> _WinnerPermanents = new List<Permanent>();
                 List<Permanent> _LoserPermanents = new List<Permanent>();
 
+                // Permanent's constructor rebuilds cardSources via AddCardSource, which inserts
+                // each source at index 0 - replaying an already top-first ordered list through it
+                // reverses the stack, so TopCard ends up wrong. Reverse here first to cancel that out.
                 foreach (Permanent permanent in WinnerPermanents)
                 {
                     if (permanent.TopCard != null)
                     {
-                        _WinnerPermanents.Add(new Permanent(permanent.cardSources));
+                        List<CardSource> reversedCardSources = permanent.cardSources.Clone();
+                        reversedCardSources.Reverse();
+                        _WinnerPermanents.Add(new Permanent(reversedCardSources));
                     }
                 }
 
@@ -4737,7 +4897,9 @@ public class IBattle
                 {
                     if (permanent.TopCard != null)
                     {
-                        _LoserPermanents.Add(new Permanent(permanent.cardSources));
+                        List<CardSource> reversedCardSources = permanent.cardSources.Clone();
+                        reversedCardSources.Reverse();
+                        _LoserPermanents.Add(new Permanent(reversedCardSources));
                     }
                 }
 
@@ -5244,7 +5406,7 @@ public class ITrashDigivolutionCards
         //fix trash target permanent
         Permanent permanentTarget_Fixed = _permanent;
 
-        // fix trash sources sources
+        // fix trash sources
         List<CardSource> trashDigivolutionCards_Fixed = _trashTargetCards.Filter(cardsource =>
             cardsource != null
             && cardsource.willBeRemoveSources);
@@ -5507,18 +5669,21 @@ public class IReduceSecurity
 
 #endregion
 
+
 #region Add Security
 
 public class IAddSecurity
 {
-    public IAddSecurity(CardSource source)
+    public IAddSecurity(CardSource source, bool faceUp = false)
     {
         _player = source.Owner;
         _cardSource = source;
+        _faceUp = faceUp;
     }
 
     Player _player { get; set; }
     CardSource _cardSource { get; set; }
+    bool _faceUp { get; set; }
 
     public IEnumerator AddSecurity()
     {
@@ -5526,35 +5691,34 @@ public class IAddSecurity
 
         #region "When security cards are added" effect
 
-        #region Hashtable setting
-
         Hashtable hashtable = new Hashtable()
         {
             {"Player", _player},
-            {"CardSources", new List<CardSource> { _cardSource } }
+            {"CardSources", new List<CardSource> { _cardSource } },
+            {"FaceUp", _faceUp }
         };
 
-        #endregion
-
-        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(hashtable, EffectTiming.OnAddSecurity));
+        yield return ContinuousController.instance.StartCoroutine(
+            GManager.instance.autoProcessing.StackSkillInfos(
+                hashtable, EffectTiming.OnAddSecurity));
 
         #endregion
 
         #region "When face up cards are added"
+
         if (!_cardSource.IsFlipped)
         {
-            #region Hashtable setting
-
             Hashtable faceUpHashtable = new Hashtable()
             {
                 {"Player", _player},
                 {"CardSources", new List<CardSource> { _cardSource } }
             };
 
-            #endregion
-
-            yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(faceUpHashtable, EffectTiming.OnFaceUpSecurityIncreased));
+            yield return ContinuousController.instance.StartCoroutine(
+                GManager.instance.autoProcessing.StackSkillInfos(
+                    faceUpHashtable, EffectTiming.OnFaceUpSecurityIncreased));
         }
+
         #endregion
     }
 }

@@ -1,7 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 
-namespace DCGO.CardEffects
+// Giromon
+namespace DCGO.CardEffects.EX13
 {
     public class EX13_056 : CEntity_Effect
     {
@@ -10,9 +11,9 @@ namespace DCGO.CardEffects
             List<ICardEffect> cardEffects = new List<ICardEffect>();
 
             #region Collision
-            if (timing == EffectTiming.None)
+            if (timing == EffectTiming.OnCounterTiming)
             {
-                cardEffects.Add(CardEffectFactory.CollisionSelfStaticEffect(isInheritedEffect: false, card: card, condition: null));
+                cardEffects.Add(CardEffectFactory.CollisionSelfStaticEffect(false, card, null));
             }
             #endregion
 
@@ -51,6 +52,7 @@ namespace DCGO.CardEffects
                         return cardSource.IsDigimon
                             && cardSource.Level <= 4
                             && cardSource.HasBlocker
+                            && cardSource.HasDigimonColor(CardColor.Black)
                             && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass);
                     }
 
@@ -125,6 +127,7 @@ namespace DCGO.CardEffects
                     return cardSource.IsDigimon
                         && cardSource.Level <= 5
                         && cardSource.HasBlocker
+                        && cardSource.HasDigimonColor(CardColor.Black)
                         && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass);
                 }
 

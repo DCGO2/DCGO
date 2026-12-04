@@ -116,8 +116,10 @@ namespace DCGO.CardEffects.BT26
 
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
-                        && (CardEffectCommons.CanTriggerOnPermanentAttackTargetSwitch(hashtable, permanent => true)
-                            || CardEffectCommons.CanTriggerOnTrashDigivolutionCard(hashtable, OwnersTamerCondition, cardEffect => true, cardSource => true));
+                        && ((timing == EffectTiming.OnAttackTargetChanged
+                            && CardEffectCommons.CanTriggerOnPermanentAttackTargetSwitch(hashtable, permanent => true))
+                        || (timing == EffectTiming.OnDigivolutionCardDiscarded
+                            && CardEffectCommons.CanTriggerOnTrashDigivolutionCard(hashtable, OwnersTamerCondition, cardEffect => true, cardSource => true)));
 
                 bool CanActivateCondition(Hashtable hashtable)
                     => CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass)
@@ -225,6 +227,7 @@ namespace DCGO.CardEffects.BT26
                             ActivateClass activateClass1 = new ActivateClass();
                             activateClass1.SetUpICardEffect("[Start of Your Main Phase] This Digimon attacks.", CanUseCondition1, selectedTauntPermanent.TopCard);
                             activateClass1.SetUpActivateClass(CanActivateCondition1, ActivateCoroutine1, -1, false, EffectDescription1());
+                            activateClass1.SetIsOptionEffect(true);
                             activateClass1.SetEffectSourcePermanent(selectedTauntPermanent);
                             selectedTauntPermanent.UntilOwnerTurnEndEffects.Add(GetCardEffect);
 

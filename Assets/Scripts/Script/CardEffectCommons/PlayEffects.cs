@@ -18,7 +18,8 @@ public partial class CardEffectCommons
         bool canEndNotMax = false,
         (int reduceCost, Func<CardSource, bool> reduceCostCardCondition)? reduceCostTuple = null,
         (int fixedCost, Func<CardSource, bool> fixedCostCardCondition)? fixedCostTuple = null,
-        Permanent targetPermanent = null)
+        Permanent targetPermanent = null,
+        bool isBreedingArea = false)
     {
         if (cardEffect == null) yield break;
 
@@ -31,6 +32,10 @@ public partial class CardEffectCommons
             selectedCards.Add(card);
             yield return null;
         }
+
+        string setUpCustomMessage1 = $"Select card(s) to play to the {(isBreedingArea ? "Breeding Area" : "Battle Area")}.";
+        string setUpCustomMessage2 = $"The opponent is selecting card(s) to play to the {(isBreedingArea ? "Breeding Area" : "Battle Area")}.";
+
         switch (root)
         {
             case SelectCardEffect.Root.Hand:
@@ -51,7 +56,7 @@ public partial class CardEffectCommons
                     mode: SelectHandEffect.Mode.Custom,
                     cardEffect: cardEffect);
 
-                selectHandEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectHandEffect.SetUpCustomMessage(setUpCustomMessage1, setUpCustomMessage2);
                 selectHandEffect.SetUpCustomMessage_ShowCard("Played Card");
 
                 yield return ContinuousController.instance.StartCoroutine(selectHandEffect.Activate());
@@ -71,7 +76,7 @@ public partial class CardEffectCommons
                     canNoSelect: () => canNoSelect,
                     selectCardCoroutine: SelectCardCoroutine,
                     afterSelectCardCoroutine: afterSelectCardCoroutine,
-                    message: "Select 1 card to play.",
+                    message: setUpCustomMessage1,
                     maxCount: maxCount,
                     canEndNotMax: canEndNotMax,
                     isShowOpponent: true,
@@ -82,7 +87,7 @@ public partial class CardEffectCommons
                     selectPlayer: owner,
                     cardEffect: cardEffect);
 
-                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectCardEffect.SetUpCustomMessage(setUpCustomMessage1, setUpCustomMessage2);
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 break;
@@ -101,7 +106,7 @@ public partial class CardEffectCommons
                     canNoSelect: () => canNoSelect,
                     selectCardCoroutine: SelectCardCoroutine,
                     afterSelectCardCoroutine: afterSelectCardCoroutine,
-                    message: "Select 1 card to play.",
+                    message: setUpCustomMessage1,
                     maxCount: maxCount,
                     canEndNotMax: canEndNotMax,
                     isShowOpponent: true,
@@ -112,7 +117,7 @@ public partial class CardEffectCommons
                     selectPlayer: owner,
                     cardEffect: cardEffect);
 
-                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectCardEffect.SetUpCustomMessage(setUpCustomMessage1, setUpCustomMessage2);
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 break;
@@ -129,7 +134,7 @@ public partial class CardEffectCommons
                     canNoSelect: () => canNoSelect,
                     selectCardCoroutine: SelectCardCoroutine,
                     afterSelectCardCoroutine: afterSelectCardCoroutine,
-                    message: "Select 1 card to play.",
+                    message: setUpCustomMessage1,
                     maxCount: maxCount,
                     canEndNotMax: canEndNotMax,
                     isShowOpponent: true,
@@ -140,7 +145,7 @@ public partial class CardEffectCommons
                     selectPlayer: owner,
                     cardEffect: cardEffect);
 
-                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectCardEffect.SetUpCustomMessage(setUpCustomMessage1, setUpCustomMessage2);
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 break;
@@ -270,7 +275,8 @@ public partial class CardEffectCommons
                 payCost: payCost, 
                 isTapped: false, 
                 root: root, 
-                activateETB: true));
+                activateETB: true,
+                isBreedingArea: isBreedingArea));
         
         #region release effect
         if (getChangeCostEffect != null) owner.UntilCalculateFixedCostEffect.Remove(getChangeCostEffect);
@@ -296,5 +302,220 @@ public partial class CardEffectCommons
 
     //TODO: UseByEffect
 
-    //TODO: PlayOrUseByEffect
+    #region PlayOrUseByEffect
+    public static IEnumerator PlayOrUseByEffect(
+        Func<CardSource, bool> canTargetCondition,
+        SelectCardEffect.Root root,
+        ICardEffect cardEffect,
+        bool payCost,
+        Func<List<CardSource>, CardSource, bool> canTargetCondition_ByPreSelecetedList = null,
+        Func<List<CardSource>, bool> canEndSelectCondition = null,
+        Func<List<CardSource>, IEnumerator> afterSelectCardCoroutine = null,
+        bool canNoSelect = true,
+        bool canEndNotMax = false,
+        int reducedCost = 0,
+        Permanent targetPermanent = null
+    )
+    {
+        CardSource card = cardEffect.EffectSourceCard;
+        Player owner = card.Owner;
+
+        Func<EffectTiming, ICardEffect> getCardEffect = null;
+
+        #region play/use cost reduction
+        if (payCost)
+        {
+            ChangeCostClass changeCostClass = new ChangeCostClass();
+            changeCostClass.SetUpICardEffect($"Reduce cost by {reducedCost}", CanUseCondition1, card);
+            changeCostClass.SetUpChangeCostClass(changeCostFunc: ChangeCost, cardSourceCondition: CardSourceCondition, rootCondition: _ => true, isUpDown: () => true, isCheckAvailability: () => false, isChangePayingCost: () => true);
+            getCardEffect = _ => changeCostClass;
+            owner.UntilCalculateFixedCostEffect.Add(getCardEffect);
+
+            bool CanUseCondition1(Hashtable hashtable)
+            {
+                return true;
+            }
+
+            int ChangeCost(CardSource cardSource, int cost, SelectCardEffect.Root root, List<Permanent> targetPermanents)
+            {
+                if (CardSourceCondition(cardSource) &&
+                    PermanentsCondition(targetPermanents))
+                {
+                    cost -= reducedCost;
+                }
+
+                return cost;
+            }
+
+            bool PermanentsCondition(List<Permanent> targetPermanents)
+            {
+                return targetPermanents == null || targetPermanents.Count(targetPermanent => targetPermanent != null) == 0;
+            }
+
+            bool CardSourceCondition(CardSource cardSource)
+            {
+                return cardSource != null
+                    && cardSource.Owner == card.Owner;
+            }
+        }
+
+        bool validTarget(CardSource cardSource)
+        {
+            return (canTargetCondition == null || canTargetCondition(cardSource))
+                && ((cardSource.IsOption && !cardSource.CanNotPlayThisOption && (!payCost || card.Owner.MaxMemoryCost >= cardSource.GetCostItself))
+                    || (cardSource.HasPlayCost && CardEffectCommons.CanPlayAsNewPermanent(cardSource: cardSource, payCost: payCost, cardEffect: cardEffect)));
+        }
+        #endregion
+
+        #region select card
+        switch (root)
+        {
+            case SelectCardEffect.Root.Hand:
+            {
+                SelectHandEffect selectHandEffect = GManager.instance.GetComponent<SelectHandEffect>();
+
+                selectHandEffect.SetUp(
+                    selectPlayer: owner,
+                    canTargetCondition: validTarget,
+                    canTargetCondition_ByPreSelecetedList: canTargetCondition_ByPreSelecetedList,
+                    canEndSelectCondition: canEndSelectCondition,
+                    maxCount: 1,
+                    canNoSelect: canNoSelect,
+                    canEndNotMax: canEndNotMax,
+                    isShowOpponent: true,
+                    selectCardCoroutine: SelectCardCoroutine,
+                    afterSelectCardCoroutine: afterSelectCardCoroutine,
+                    mode: SelectHandEffect.Mode.Custom,
+                    cardEffect: cardEffect);
+
+                selectHandEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectHandEffect.SetUpCustomMessage_ShowCard("Played Card");
+
+                yield return ContinuousController.instance.StartCoroutine(selectHandEffect.Activate());
+                break;
+            }
+
+            case SelectCardEffect.Root.DigivolutionCards:
+            {
+                if (targetPermanent == null) yield break;
+
+                SelectCardEffect selectCardEffect = GManager.instance.GetComponent<SelectCardEffect>();
+
+                selectCardEffect.SetUp(
+                    canTargetCondition: validTarget,
+                    canTargetCondition_ByPreSelecetedList: canTargetCondition_ByPreSelecetedList,
+                    canEndSelectCondition: canEndSelectCondition,
+                    canNoSelect: () => canNoSelect,
+                    selectCardCoroutine: SelectCardCoroutine,
+                    afterSelectCardCoroutine: afterSelectCardCoroutine,
+                    message: "Select 1 card to play.",
+                    maxCount: 1,
+                    canEndNotMax: canEndNotMax,
+                    isShowOpponent: true,
+                    mode: SelectCardEffect.Mode.Custom,
+                    root: root,
+                    customRootCardList: targetPermanent.DigivolutionCards,
+                    canLookReverseCard: true,
+                    selectPlayer: owner,
+                    cardEffect: cardEffect);
+
+                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+
+                yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
+                break;
+            }
+
+            case SelectCardEffect.Root.LinkedCards:
+            {
+                if (targetPermanent == null) yield break;
+                
+                SelectCardEffect selectCardEffect = GManager.instance.GetComponent<SelectCardEffect>();
+
+                selectCardEffect.SetUp(
+                    canTargetCondition: validTarget,
+                    canTargetCondition_ByPreSelecetedList: canTargetCondition_ByPreSelecetedList,
+                    canEndSelectCondition: canEndSelectCondition,
+                    canNoSelect: () => canNoSelect,
+                    selectCardCoroutine: SelectCardCoroutine,
+                    afterSelectCardCoroutine: afterSelectCardCoroutine,
+                    message: "Select 1 card to play.",
+                    maxCount: 1,
+                    canEndNotMax: canEndNotMax,
+                    isShowOpponent: true,
+                    mode: SelectCardEffect.Mode.Custom,
+                    root: root,
+                    customRootCardList: targetPermanent.LinkedCards,
+                    canLookReverseCard: true,
+                    selectPlayer: owner,
+                    cardEffect: cardEffect);
+
+                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+
+                yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
+                break;
+            }
+
+            default:
+            {
+                SelectCardEffect selectCardEffect = GManager.instance.GetComponent<SelectCardEffect>();
+
+                selectCardEffect.SetUp(
+                    canTargetCondition: validTarget,
+                    canTargetCondition_ByPreSelecetedList: canTargetCondition_ByPreSelecetedList,
+                    canEndSelectCondition: canEndSelectCondition,
+                    canNoSelect: () => canNoSelect,
+                    selectCardCoroutine: SelectCardCoroutine,
+                    afterSelectCardCoroutine: afterSelectCardCoroutine,
+                    message: "Select 1 card to play.",
+                    maxCount: 1,
+                    canEndNotMax: canEndNotMax,
+                    isShowOpponent: true,
+                    mode: SelectCardEffect.Mode.Custom,
+                    root: root,
+                    customRootCardList: null,
+                    canLookReverseCard: true,
+                    selectPlayer: owner,
+                    cardEffect: cardEffect);
+
+                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+
+                yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
+                break;
+            }
+        }
+        #endregion
+
+        #region play or use
+        IEnumerator SelectCardCoroutine(CardSource selectedCard)
+        {
+            if (selectedCard.IsOption)
+            {
+                yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.PlayOptionCards(
+                    cardSources: new List<CardSource>() { selectedCard },
+                    activateClass: cardEffect,
+                    payCost: payCost,
+                    root: SelectCardEffect.Root.Hand));
+
+            }
+            else
+            {
+                yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.PlayPermanentCards(
+                    cardSources: new List<CardSource>() { selectedCard },
+                    activateClass: cardEffect,
+                    payCost: payCost,
+                    isTapped: false,
+                    root: SelectCardEffect.Root.Hand,
+                    activateETB: true));
+            }
+        }
+        #endregion
+
+        #region remove cost reduction
+        if (payCost)
+        {
+            owner.UntilCalculateFixedCostEffect.Remove(getCardEffect);
+        }
+        #endregion
+    }
+    #endregion
 }

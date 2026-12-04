@@ -1116,7 +1116,7 @@ public class Permanent
     /// <param name="cardEffect"></param>
     /// <param name="skipEffectAndActivateSkill"></param>
     /// <returns></returns>
-    public IEnumerator AddDigivolutionCardsTop(List<CardSource> addedDigivolutionCards, ICardEffect cardEffect)
+    public IEnumerator AddDigivolutionCardsTop(List<CardSource> addedDigivolutionCards, ICardEffect cardEffect, bool isFacedown = false)
     {
         List<CardSource> addedCards = new List<CardSource>();
 
@@ -1144,7 +1144,9 @@ public class Permanent
             {
                 this.cardSources.Insert(1, addedDigivolutionCard);
 
-                if (!addedDigivolutionCard.IsFlipped || addedDigivolutionCard.IsBeingRevealed || GManager.instance.turnStateMachine.gameContext.IsSecurityLooking)
+                if (isFacedown)
+                    addedDigivolutionCard.SetReverse();
+                else
                     addedDigivolutionCard.SetFace();
 
                 addedCards.Add(addedDigivolutionCard);
@@ -2677,7 +2679,7 @@ public class Permanent
                 foreach (Permanent permanent in player.GetFieldPermanents())
                 {
                     #region 場のパーマネントの効果
-                    foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.None).GetFlatEffects<IRebootEffect>())
+                    foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.None).GetFlatEffects<IRebootEffect>().Cast<ICardEffect>())
                     {
                         if (cardEffect is IRebootEffect)
                         {
@@ -3296,7 +3298,7 @@ public class Permanent
     #endregion
 
     #region Can Be Destroyed
-    public bool CanBeDestroyed()
+    public bool CanBeDestroyed(bool isByBattle = false)
     {
         #region 消滅しない効果
         foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
@@ -3310,7 +3312,7 @@ public class Permanent
                     {
                         if (cardEffect.CanUse(null))
                         {
-                            if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this))
+                            if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this, isByBattle))
                             {
                                 return false;
                             }
@@ -3327,7 +3329,7 @@ public class Permanent
                 {
                     if (cardEffect.CanUse(null))
                     {
-                        if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this))
+                        if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this, isByBattle))
                         {
                             return false;
                         }
@@ -3345,7 +3347,7 @@ public class Permanent
     #region Can Be Destroyed By Battle
     public bool CanBeDestroyedByBattle(Permanent AttackingPermanent, Permanent DefendingPermanent, CardSource DefendingCard)
     {
-        if (!CanBeDestroyed())
+        if (!CanBeDestroyed(true))
         {
             return false;
         }
@@ -3853,6 +3855,10 @@ public class Permanent
             return true;
         }
     }
+    #endregion
+
+    #region Whether this permanent can change orientation
+    public bool CanChangeOrientation { get { return IsSuspended ? CanUnsuspend : CanSuspend; } }
     #endregion
 
     #region このデジモンのアタックの対象が変更できるか

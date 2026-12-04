@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-
-
 public class SelectPermanentEffect : MonoBehaviourPunCallbacks
 {
+    private static WaitForSeconds _waitForSeconds0_2 = new WaitForSeconds(0.2f);
+
     public void SetUp
         (Player selectPlayer,
         Func<Permanent, bool> canTargetCondition,
@@ -22,6 +22,12 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
         Mode mode,
         ICardEffect cardEffect)
     {
+        // Preserve the currently running selection before overwriting its settings.
+        if (_activationDepth > 0)
+        {
+            _suspendedSelections.Push(new SelectionState(this));
+        }
+
         _selectPlayer = selectPlayer;
         _canTargetCondition = canTargetCondition;
         _canTargetCondition_ByPreSelecetedList = canTargetCondition_ByPreSelecetedList;
@@ -123,6 +129,12 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
     Func<Permanent, bool> _defenderCondition = (permanent) => true;
     bool _isFaceUp = false;
 
+    // Tracks nested SelectPermanentEffect activations.
+    private readonly Stack<SelectionState> _suspendedSelections =
+        new Stack<SelectionState>();
+
+    private int _activationDepth = 0;
+
     public enum Mode
     {
         Tap,
@@ -135,7 +147,95 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
         PutSecurityTop,
         Degenerate,
         Attack,
+        Taunt,
         Custom
+    }
+
+    private class SelectionState
+    {
+        public Player SelectPlayer;
+        public Func<Permanent, bool> CanTargetCondition;
+        public Func<List<Permanent>, Permanent, bool> CanTargetCondition_ByPreSelecetedList;
+        public Func<List<Permanent>, bool> CanEndSelectCondition;
+        public int MaxCount;
+        public bool CanNoSelect;
+        public bool CanEndNotMax;
+        public Func<Permanent, IEnumerator> SelectPermanentCoroutine;
+        public Func<List<Permanent>, IEnumerator> AfterSelectPermanentCoroutine;
+        public Mode CurrentMode;
+        public ICardEffect CardEffect;
+
+        public bool IsLocal;
+        public bool IsDigiXros;
+        public int DegenerationCount;
+        public bool CanAttackPlayer;
+        public Func<Permanent, bool> DefenderCondition;
+        public bool IsFaceUp;
+
+        public List<Permanent> TargetPermanents;
+        public bool NoSelect;
+
+        public string CustomMessage;
+        public string CustomMessage_Enemy;
+        public string CustomBackButtonMessage;
+
+        public SelectionState(SelectPermanentEffect selector)
+        {
+            SelectPlayer = selector._selectPlayer;
+            CanTargetCondition = selector._canTargetCondition;
+            CanTargetCondition_ByPreSelecetedList = selector._canTargetCondition_ByPreSelecetedList;
+            CanEndSelectCondition = selector._canEndSelectCondition;
+            MaxCount = selector._maxCount;
+            CanNoSelect = selector._canNoSelect;
+            CanEndNotMax = selector._canEndNotMax;
+            SelectPermanentCoroutine = selector._selectPermanentCoroutine;
+            AfterSelectPermanentCoroutine = selector._afterSelectPermanentCoroutine;
+            CurrentMode = selector._mode;
+            CardEffect = selector._cardEffect;
+
+            IsLocal = selector._isLocal;
+            IsDigiXros = selector._isdigiXros;
+            DegenerationCount = selector._degenerationCount;
+            CanAttackPlayer = selector._canAttackPlayer;
+            DefenderCondition = selector._defenderCondition;
+            IsFaceUp = selector._isFaceUp;
+
+            TargetPermanents = selector._targetPermanents;
+            NoSelect = selector._noSelect;
+
+            CustomMessage = selector._customMessage;
+            CustomMessage_Enemy = selector._customMessage_Enemy;
+            CustomBackButtonMessage = selector._customBackButtonMessage;
+        }
+
+        public void Restore(SelectPermanentEffect selector)
+        {
+            selector._selectPlayer = SelectPlayer;
+            selector._canTargetCondition = CanTargetCondition;
+            selector._canTargetCondition_ByPreSelecetedList = CanTargetCondition_ByPreSelecetedList;
+            selector._canEndSelectCondition = CanEndSelectCondition;
+            selector._maxCount = MaxCount;
+            selector._canNoSelect = CanNoSelect;
+            selector._canEndNotMax = CanEndNotMax;
+            selector._selectPermanentCoroutine = SelectPermanentCoroutine;
+            selector._afterSelectPermanentCoroutine = AfterSelectPermanentCoroutine;
+            selector._mode = CurrentMode;
+            selector._cardEffect = CardEffect;
+
+            selector._isLocal = IsLocal;
+            selector._isdigiXros = IsDigiXros;
+            selector._degenerationCount = DegenerationCount;
+            selector._canAttackPlayer = CanAttackPlayer;
+            selector._defenderCondition = DefenderCondition;
+            selector._isFaceUp = IsFaceUp;
+
+            selector._targetPermanents = TargetPermanents;
+            selector._noSelect = NoSelect;
+
+            selector._customMessage = CustomMessage;
+            selector._customMessage_Enemy = CustomMessage_Enemy;
+            selector._customBackButtonMessage = CustomBackButtonMessage;
+        }
     }
 
     //Selected unit list
@@ -241,6 +341,8 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
 
     public IEnumerator Activate()
     {
+        _activationDepth++;
+
         bool oldIsSelecting = GManager.instance.turnStateMachine.IsSelecting;
 
         _targetPermanents = new List<Permanent>();
@@ -255,6 +357,7 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
         List<Permanent> handBouncePermanents = new List<Permanent>();
         List<Permanent> degeneratePermanents = new List<Permanent>();
         List<Permanent> attackPermanents = new List<Permanent>();
+        List<Permanent> tauntPermanents = new List<Permanent>();
 
         _noSelect = false;
 
@@ -344,6 +447,10 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
 
                         case Mode.Attack:
                             message = "Select a Digimon to attack with.";
+                            break;
+
+                        case Mode.Taunt:
+                            message = "Select a Digimon to give [Start of Main Phase] This Digimon attacks.";
                             break;
 
                         case Mode.Custom:
@@ -641,44 +748,45 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
                         }
                     }
 
-                    IList<int> indexList = Enumerable.Range(0, ValidCharas.Count).ToList();
-
-                    if (ValidCharas.Count >= _maxCount)
-                    {
-                        for (int i = 0; i < 200; i++)
+                    List<int> selectedIndexes = AISelectionUtility.Choose(
+                        ValidCharas.Count,
+                        canEndSelect: indexes =>
                         {
-                            List<int> GetIndexes = indexList.GetRandom(_maxCount).ToList();
-
-                            List<Permanent> GetCharas = new List<Permanent>();
-
-                            foreach (int index in GetIndexes)
+                            return CanEndSelect(indexes.Select((index) => ValidCharas[index]).ToList());
+                        },
+                        canAdd: _canTargetCondition_ByPreSelecetedList == null
+                            ? (Func<List<int>, int, bool>)null
+                            : (prefixIndexes, index) =>
                             {
-                                GetCharas.Add(ValidCharas[index]);
-                            }
+                                return _canTargetCondition_ByPreSelecetedList(prefixIndexes.Select((prefixIndex) => ValidCharas[prefixIndex]).ToList(), ValidCharas[index]);
+                            },
+                        maxCount: _maxCount,
+                        canNoSelect: _canNoSelect,
+                        canEndNotMax: _canEndNotMax);
 
-                            if (_canEndSelectCondition != null)
+                    if (selectedIndexes != null)
+                    {
+                        List<bool> isTurnPlayer = new List<bool>();
+                        List<int> UnitIDs = new List<int>();
+
+                        foreach (int index in selectedIndexes)
+                        {
+                            Permanent chara = ValidCharas[index];
+
+                            if (chara.TopCard != null)
                             {
-                                if (!_canEndSelectCondition(GetCharas))
-                                {
-                                    continue;
-                                }
+                                isTurnPlayer.Add(chara.TopCard.Owner == GManager.instance.turnStateMachine.gameContext.TurnPlayer);
+                                UnitIDs.Add(chara.TopCard.Owner.GetFieldPermanents().IndexOf(chara));
                             }
-
-                            List<bool> isTurnPlayer = new List<bool>();
-                            List<int> UnitIDs = new List<int>();
-
-                            foreach (Permanent chara in GetCharas)
-                            {
-                                if (chara.TopCard != null)
-                                {
-                                    isTurnPlayer.Add(chara.TopCard.Owner == GManager.instance.turnStateMachine.gameContext.TurnPlayer);
-                                    UnitIDs.Add(chara.TopCard.Owner.GetFieldPermanents().IndexOf(chara));
-                                }
-                            }
-
-                            SetTargetFrames(_selectPlayer.PlayerID, isTurnPlayer.ToArray(), UnitIDs.ToArray());
-                            break;
                         }
+
+                        SetTargetFrames(_selectPlayer.PlayerID, isTurnPlayer.ToArray(), UnitIDs.ToArray());
+                    }
+
+                    else if (_canNoSelect)
+                    {
+                        // Decline when choosing nothing is allowed.
+                        SetTargetFrames(_selectPlayer.PlayerID, null, null);
                     }
                 }
                 #endregion
@@ -747,8 +855,10 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
 
             if (CanEndSelect(_targetPermanents))
             {
-                Hashtable hashtable = new Hashtable();
-                hashtable.Add("CardEffect", _cardEffect);
+                Hashtable hashtable = new Hashtable
+                {
+                    { "CardEffect", _cardEffect }
+                };
 
                 if (!_noSelect)
                 {
@@ -866,7 +976,7 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
                             }
                         }
 
-                        yield return new WaitForSeconds(0.2f);
+                        yield return _waitForSeconds0_2;
                         #endregion
 
                         #region Perform processing on the selected unit
@@ -921,6 +1031,10 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
 
                             case Mode.Attack:
                                 attackPermanents.Add(targetPermanent);
+                                break;
+
+                            case Mode.Taunt:
+                                tauntPermanents.Add(targetPermanent);
                                 break;
                         }
                         #endregion
@@ -1026,6 +1140,14 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
                             }
                         }
                     }
+
+                    if (tauntPermanents.Count > 0)
+                    {
+                        foreach (Permanent selectedPermanent in tauntPermanents)
+                        {
+                            yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.StartOfMainAttack(targetPermanent: selectedPermanent, cardEffect: _cardEffect));
+                        }
+                    }
                 }
             }
         }
@@ -1036,6 +1158,16 @@ public class SelectPermanentEffect : MonoBehaviourPunCallbacks
         }
 
         GManager.instance.turnStateMachine.IsSelecting = oldIsSelecting;
+
+        // Finish this activation.
+        _activationDepth--;
+
+        // Restore the previous activation if this was a nested selection.
+        if (_suspendedSelections.Count > 0)
+        {
+            SelectionState previousState = _suspendedSelections.Pop();
+            previousState.Restore(this);
+        }
     }
 
     #region 選択決定

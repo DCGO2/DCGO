@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 
 // Jupitermon: Wrath Mode
 namespace DCGO.CardEffects.BT26
@@ -98,7 +97,7 @@ namespace DCGO.CardEffects.BT26
 
                 string EffectDescription()
                 {
-                    return "All Turns] [Once Per Turn] When security stacks are removed from, 1 of your opponent's Digimon gets -15000 DP until their turn ends.";
+                    return "[All Turns] [Once Per Turn] When security stacks are removed from, 1 of your opponent's Digimon gets -15000 DP until their turn ends.";
                 }
                 
                 bool CanUseCondition(Hashtable hashtable)

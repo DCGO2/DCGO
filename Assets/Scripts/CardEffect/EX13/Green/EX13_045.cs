@@ -134,8 +134,6 @@ namespace DCGO.CardEffects.EX13
                             activateClass: activateClass));
                     }
 
-                    thisPermanent = card.PermanentOfThisCard();
-
                     if (thisPermanent != null && CardEffectCommons.HasMatchConditionPermanent(IsOpponentDigimon))
                     {
                         Permanent selectedDefender = null;
@@ -235,6 +233,7 @@ namespace DCGO.CardEffects.EX13
 
                         if (GManager.instance.userSelectionManager.SelectedIntValue == 3)
                         {
+                            activateClass.RemoveUse();
                             yield break;
                         }
 

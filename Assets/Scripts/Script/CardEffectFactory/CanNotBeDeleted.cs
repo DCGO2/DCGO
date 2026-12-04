@@ -1,17 +1,14 @@
 using System.Collections;
-using System.Collections.Generic;
 using System;
-using System.Linq;
-using UnityEngine;
 
 public partial class CardEffectFactory
 {
     #region Static effect that can't be deleted
-    public static CanNotBeDestroyedClass CanNotBeDestroyedStaticEffect(Func<Permanent, bool> permanentCondition, bool isInheritedEffect, CardSource card, Func<bool> condition, string effectName)
+    public static CanNotBeDestroyedClass CanNotBeDestroyedStaticEffect(Func<Permanent, bool> permanentCondition, bool isInheritedEffect, CardSource card, Func<bool> condition, string effectName, bool canBeDestroyedByBattle = false)
     {
         CanNotBeDestroyedClass canNotBeDestroyedClass = new CanNotBeDestroyedClass();
         canNotBeDestroyedClass.SetUpICardEffect(effectName, CanUseCondition, card);
-        canNotBeDestroyedClass.SetUpCanNotBeDestroyedClass(permanentCondition: PermanentCondition);
+        canNotBeDestroyedClass.SetUpCanNotBeDestroyedClass(permanentCondition: PermanentCondition, canBeDestroyedByBattle);
 
         if (isInheritedEffect)
         {
@@ -25,18 +22,10 @@ public partial class CardEffectFactory
 
         bool PermanentCondition(Permanent permanent)
         {
-            if (CardEffectCommons.IsPermanentExistsOnBattleArea(permanent))
-            {
-                if (!permanent.TopCard.CanNotBeAffected(canNotBeDestroyedClass))
-                {
-                    if (permanentCondition == null || permanentCondition(permanent))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+            return CardEffectCommons.IsPermanentExistsOnBattleArea(permanent)
+                && !permanent.TopCard.CanNotBeAffected(canNotBeDestroyedClass)
+                && (permanentCondition == null
+                    || permanentCondition(permanent));
         }
 
         return canNotBeDestroyedClass;

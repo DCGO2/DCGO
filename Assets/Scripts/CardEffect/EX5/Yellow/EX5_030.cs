@@ -1,10 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using System.Linq;
-using Photon;
 using System;
-using Photon.Pun;
 
 public class EX5_030 : CEntity_Effect
 {
@@ -16,34 +12,18 @@ public class EX5_030 : CEntity_Effect
         {
             bool PermanentCondition(Permanent targetPermanent)
             {
-                return targetPermanent.TopCard.CardNames.Contains("Liollmon") || targetPermanent.TopCard.CardNames.Contains("Elecmon");
+                return targetPermanent.TopCard.EqualsCardName("Liollmon") || targetPermanent.TopCard.EqualsCardName("Elecmon");
             }
 
             cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(permanentCondition: PermanentCondition, digivolutionCost: 2, ignoreDigivolutionRequirement: false, card: card, condition: null));
         }
 
+        #region Name Rule
         if (timing == EffectTiming.None)
         {
-            ChangeCardNamesClass changeCardNamesClass = new ChangeCardNamesClass();
-            changeCardNamesClass.SetUpICardEffect("Also treated as having [Leomon] in its name", CanUseCondition, card);
-            changeCardNamesClass.SetUpChangeCardNamesClass(changeCardNames: changeCardNames);
-            cardEffects.Add(changeCardNamesClass);
-
-            bool CanUseCondition(Hashtable hashtable)
-            {
-                return true;
-            }
-
-            List<string> changeCardNames(CardSource cardSource, List<string> CardNames)
-            {
-                if (cardSource == card)
-                {
-                    CardNames.Add("Leomon_EX5_030");
-                }
-
-                return CardNames;
-            }
+            cardEffects.Add(CardEffectFactory.NameTreatedAsIncluding(card, "Leomon"));
         }
+        #endregion
 
         if (timing == EffectTiming.OnAllyAttack)
         {

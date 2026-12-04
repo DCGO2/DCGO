@@ -33,8 +33,20 @@ namespace DCGO.CardEffects.BT26
             #endregion
 
             #region Shared On Play / When Digivolving / Counter
-
             string SharedEffectName() => "May place 1 hand card face down as source, then may delete 1 [Ver.3] Digimon and opponent's lowest cost Digimon";
+
+            CardEffectFactory.ActivateClassesForSharedEffects(
+                ref cardEffects, timing, card,
+                SharedEffectName(),
+                SharedActivateCoroutine,
+                SharedEffectDescription,
+                optional: false,
+                isSkippable: true,
+                maxCountPerTurn: 1,
+                hashValue: "BT26_055_Shared",
+                onPlay: true,
+                whenDigivolving: true,
+                counter: true);
 
             string SharedEffectDescription(string tag)
                 => $"[{tag}] [Once Per Turn] You may place 1 card in your hand face down as this Digimon's bottom digivolution card. Then, you may delete 1 of your Digimon with the [Ver.3] trait and all of your opponent's Digimon with the lowest play cost.";
@@ -43,9 +55,8 @@ namespace DCGO.CardEffects.BT26
                 => CardEffectCommons.IsPermanentExistsOnOwnerBattleAreaDigimon(permanent, card)
                     && permanent.TopCard.EqualsTraits("Ver.3");
 
-            bool IsOpponentDigimon(Permanent permanent)
-                => CardEffectCommons.IsPermanentExistsOnOpponentBattleAreaDigimon(permanent, card)
-                    && CardEffectCommons.IsMinCost(permanent, card.Owner.Enemy, true);
+            bool IsOpponentMinCostDigimon(Permanent permanent)
+                => CardEffectCommons.IsMinCost(permanent, card.Owner.Enemy, true);
 
             IEnumerator SharedActivateCoroutine(Hashtable hashtable, ActivateClass activateClass)
             {
@@ -65,11 +76,13 @@ namespace DCGO.CardEffects.BT26
                         maxCount: 1,
                         canNoSelect: true,
                         canEndNotMax: false,
-                        isShowOpponent: true,
+                        isShowOpponent: false,
                         selectCardCoroutine: SelectCardCoroutine,
                         afterSelectCardCoroutine: null,
                         mode: SelectHandEffect.Mode.Custom,
                         cardEffect: activateClass);
+
+                    selectHandEffect.SetNotShowCard();
 
                     IEnumerator SelectCardCoroutine(CardSource cardSource)
                     {
@@ -90,7 +103,7 @@ namespace DCGO.CardEffects.BT26
                 }
 
                 bool hasOwnVer3 = CardEffectCommons.HasMatchConditionPermanent(CanSelectOwnVer3Condition);
-                bool hasOpponentDigimon = CardEffectCommons.HasMatchConditionPermanent(IsOpponentDigimon);
+                bool hasOpponentDigimon = CardEffectCommons.HasMatchConditionPermanent(IsOpponentMinCostDigimon);
 
                 if (hasOwnVer3 || hasOpponentDigimon)
                 {
@@ -140,7 +153,7 @@ namespace DCGO.CardEffects.BT26
                             }
                         }
 
-                        targetPermanents.AddRange(card.Owner.Enemy.GetBattleAreaDigimons().Filter(IsOpponentDigimon));
+                        if (hasOpponentDigimon) targetPermanents.AddRange(card.Owner.Enemy.GetBattleAreaDigimons().Filter(IsOpponentMinCostDigimon));
 
                         if (targetPermanents.Count >= 1)
                         {
@@ -153,21 +166,6 @@ namespace DCGO.CardEffects.BT26
 
                 if (!isUsed) activateClass.RemoveUse();
             }
-            #endregion
-
-            #region On Play / When Digivolving / Counter
-            CardEffectFactory.ActivateClassesForSharedEffects(
-                ref cardEffects, timing, card,
-                SharedEffectName(),
-                SharedActivateCoroutine,
-                SharedEffectDescription,
-                optional: false,
-                isSkippable: true,
-                maxCountPerTurn: 1,
-                hashValue: "BT26_055_Shared",
-                onPlay: true,
-                whenDigivolving: true,
-                counter: true);
             #endregion
 
             #region Inherit - All Turns

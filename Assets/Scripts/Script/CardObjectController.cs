@@ -1,13 +1,12 @@
-﻿using Photon.Pun;
+﻿using DG.Tweening;
+using Photon.Pun;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Events;
-using Hashtable = ExitGames.Client.Photon.Hashtable;
 using UnityEngine.UI;
-using DG.Tweening;
+using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 //Card-related operations
 public class CardObjectController : MonoBehaviour
@@ -509,6 +508,35 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
+    #region Create DNA Digivolve Permanent
+    public static IEnumerator CreateDNADigivolvePermanent(
+        CardSource selectedCardSource,
+        CardSource card,
+        int frameID,
+        Action<Permanent> onCreated = null)
+    {
+        if (selectedCardSource == null || card == null)
+            yield break;
+
+        if (0 <= frameID && frameID < card.Owner.fieldCardFrames.Count)
+        {
+            Permanent playedPermanent = new Permanent(
+                new List<CardSource>() { selectedCardSource })
+            {
+                IsSuspended = false
+            };
+
+            yield return ContinuousController.instance.StartCoroutine(
+                CardObjectController.CreateNewPermanent(playedPermanent, frameID));
+
+            playedPermanent.UntilEachTurnEndEffects.Add(
+                (_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent, card));
+
+            onCreated?.Invoke(playedPermanent);
+        }
+    }
+    #endregion
+
     #region leave the place
     public static IEnumerator RemoveField(Permanent permanent, bool ignoreOverflow = false)
     {
@@ -785,7 +813,7 @@ public class CardObjectController : MonoBehaviour
         // Cards revealed from the library (eg. "reveal the top X cards" effects) and then returned
         // there were never truly added from outside — track them here so they can be excluded from
         // the OnAddLibraryAnyone trigger below.
-        bool WasAlreadyInLibrary(CardSource cardSource)
+        static bool WasAlreadyInLibrary(CardSource cardSource)
             => cardSource.Owner.LibraryCards.Contains(cardSource) || cardSource.Owner.DigitamaLibraryCards.Contains(cardSource);
 
         HashSet<CardSource> alreadyInLibraryCardSources = new HashSet<CardSource>(cardSources.Filter(WasAlreadyInLibrary));
@@ -883,7 +911,7 @@ public class CardObjectController : MonoBehaviour
         // Cards revealed from the library (eg. "reveal the top X cards" effects) and then returned
         // there were never truly added from outside — track them here so they can be excluded from
         // the OnAddLibraryAnyone trigger below.
-        bool WasAlreadyInLibrary(CardSource cardSource)
+        static bool WasAlreadyInLibrary(CardSource cardSource)
             => cardSource.Owner.LibraryCards.Contains(cardSource) || cardSource.Owner.DigitamaLibraryCards.Contains(cardSource);
 
         HashSet<CardSource> alreadyInLibraryCardSources = new HashSet<CardSource>(cardSources.Filter(WasAlreadyInLibrary));
@@ -1021,19 +1049,31 @@ public class CardObjectController : MonoBehaviour
     #endregion
 
     #region Add card to security
-    public static IEnumerator AddSecurityCard(CardSource cardSource, bool toTop = true, bool faceUp = false, bool useEffect = true)
+    public static IEnumerator AddSecurityCard(
+        CardSource cardSource,
+        bool toTop = true,
+        bool faceUp = false,
+        bool useEffect = true)
     {
         if (!cardSource.Owner.SecurityCards.Contains(cardSource))
         {
-            yield return ContinuousController.instance.StartCoroutine(new AceOverflowClass(new List<CardSource>() { cardSource }).Overflow());
-            
-            yield return ContinuousController.instance.StartCoroutine(RemoveFromAllArea(cardSource));
+            yield return ContinuousController.instance.StartCoroutine(
+                new AceOverflowClass(new List<CardSource>() { cardSource }).Overflow());
+
+            yield return ContinuousController.instance.StartCoroutine(
+                RemoveFromAllArea(cardSource));
+
+            yield return ContinuousController.instance.StartCoroutine(
+                TriggerOnSendToSecurity(cardSource, faceUp));
 
             if (cardSource.IsDigiEgg)
             {
                 cardSource.Owner.DigitamaLibraryCards.Add(cardSource);
 
-                yield return ContinuousController.instance.StartCoroutine(FireOnAddLibraryAnyone(new List<CardSource>() { cardSource }, isTop: false));
+                yield return ContinuousController.instance.StartCoroutine(
+                    FireOnAddLibraryAnyone(
+                        new List<CardSource>() { cardSource },
+                        isTop: false));
             }
             else if (!cardSource.IsToken)
             {
@@ -1050,12 +1090,34 @@ public class CardObjectController : MonoBehaviour
                     cardSource.Owner.SecurityCards.Add(cardSource);
                 }
 
-                if(useEffect)
-                    yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().CreateRecoveryEffect(cardSource.Owner));
+                if (useEffect)
+                {
+                    yield return ContinuousController.instance.StartCoroutine(
+                        GManager.instance.GetComponent<Effects>()
+                            .CreateRecoveryEffect(cardSource.Owner));
+                }
 
-                yield return ContinuousController.instance.StartCoroutine(new IAddSecurity(cardSource).AddSecurity());
+                yield return ContinuousController.instance.StartCoroutine(
+                    new IAddSecurity(cardSource, faceUp).AddSecurity());
             }
         }
+    }
+    #endregion
+
+    #region Trigger on place to security
+    public static IEnumerator TriggerOnSendToSecurity(CardSource cardSource, bool faceUp = false)
+    {
+        System.Collections.Hashtable hashtable = new System.Collections.Hashtable()
+    {
+        { "Player", cardSource.Owner },
+        { "CardSources", new List<CardSource> { cardSource } },
+        { "FaceUp", faceUp }
+    };
+
+        yield return ContinuousController.instance.StartCoroutine(
+            GManager.instance.autoProcessing.StackSkillInfos(
+                hashtable,
+                EffectTiming.OnSendToSecurity));
     }
     #endregion
 
