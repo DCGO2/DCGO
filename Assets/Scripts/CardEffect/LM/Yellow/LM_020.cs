@@ -141,8 +141,6 @@ namespace DCGO.CardEffects.LM
                 activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
                 cardEffects.Add(activateClass);
 
-                CardKind selectedCategory = CardKind.Digimon;
-
                 string EffectDescription()
                 {
                     return "[Start of Opponent's Turn] Declare 1 card category. Then, reveal the top card of your opponent's deck. If that card is of the declared category, this Digimon isn't affected by the effects of that card category for the turn. Return the revealed card to the top or bottom of your opponent's deck.";
@@ -179,7 +177,7 @@ namespace DCGO.CardEffects.LM
                     yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
 
                     int actionID = GManager.instance.userSelectionManager.SelectedIntValue;
-                    selectedCategory = (CardKind)actionID;
+                    CardKind selectedCategory = (CardKind)actionID;
 
                     if(!card.Owner.isYou)
                         GManager.instance.commandText.OpenCommandText($"The opponent has chosen to use: {selectedCategory}.");
@@ -207,7 +205,7 @@ namespace DCGO.CardEffects.LM
                         if (revealedCards[0].CardKinds.Contains(selectedCategory))
                         {
                             CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
-                            canNotAffectedClass.SetUpICardEffect($"Isn't affected by opponent's {selectedCategory}'s effects", CanUseCondition, selectedPermanent.TopCard);
+                            canNotAffectedClass.SetUpICardEffect($"Isn't affected by opponent's {selectedCategory}'s effects", CanUseCondition1, selectedPermanent.TopCard);
                             canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
                             selectedPermanent.UntilEachTurnEndEffects.Add((_timing) => canNotAffectedClass);
 
@@ -220,10 +218,15 @@ namespace DCGO.CardEffects.LM
                             PlayLog.OnAddLog?.Invoke(log);
                             #endregion
 
+                            bool CanUseCondition1(Hashtable hashtable)
+                            {
+                                return CardEffectCommons.IsExistOnBattleAreaDigimon(selectedPermanent.TopCard);
+                            }
+
                             bool CardCondition(CardSource cardSource)
                             {
-                                return CardEffectCommons.IsExistOnBattleAreaDigimon(cardSource) &&
-                                       cardSource.PermanentOfThisCard() == selectedPermanent;
+                                return cardSource == selectedPermanent.TopCard
+                                    && CardEffectCommons.IsExistOnBattleAreaDigimon(selectedPermanent.TopCard);
                             }
 
                             bool SkillCondition(ICardEffect cardEffect)
