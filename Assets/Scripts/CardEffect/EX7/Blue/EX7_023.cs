@@ -114,6 +114,7 @@ namespace DCGO.CardEffects.EX7
                 canNotSuspendClass.SetUpICardEffect("Enemy Digimon with less or equal sources to this Digimon can't suspend", CanUseCondition, card);
                 canNotSuspendClass.SetUpCanNotSuspendClass(PermanentCondition: CantSuspendCondition);
                 cardEffects.Add(canNotSuspendClass);
+                cardEffects.Add(PermanentEffectFactory.StaticAddDetailClass(CanUseCondition, CantSuspendCondition, "Can't Suspend", false, canNotSuspendClass));
 
                 bool CantSuspendCondition(Permanent permanent)
                 {
