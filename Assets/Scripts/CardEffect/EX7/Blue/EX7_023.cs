@@ -111,7 +111,7 @@ namespace DCGO.CardEffects.EX7
             if (timing == EffectTiming.None)
             {
                 CanNotSuspendClass canNotSuspendClass = new CanNotSuspendClass();
-                canNotSuspendClass.SetUpICardEffect("Can't Suspend", CanUseCondition, card);
+                canNotSuspendClass.SetUpICardEffect("Enemy Digimon with less or equal sources to this Digimon can't suspend", CanUseCondition, card);
                 canNotSuspendClass.SetUpCanNotSuspendClass(PermanentCondition: CantSuspendCondition);
                 cardEffects.Add(canNotSuspendClass);
 
