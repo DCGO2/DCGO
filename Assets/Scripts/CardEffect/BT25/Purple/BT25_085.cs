@@ -250,7 +250,7 @@ namespace DCGO.CardEffects.BT25
 
                     IEnumerator AfterSelectCardCoroutine(List<CardSource> cardSources)
                     {
-                        executed = cardSources.Count > 0;
+                        executed = cardSources != null && cardSources.Count > 0;
 
                         if (executed)
                         {
