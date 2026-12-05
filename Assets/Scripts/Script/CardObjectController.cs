@@ -390,14 +390,20 @@ public class CardObjectController : MonoBehaviour
             {
                 if (permanent.cardSources.Contains(cardSource))
                 {
+                    cardSource.willBeRemoveSources = true;
+
                     if (permanent.LinkedCards.Contains(cardSource))
                     {
-                        yield return ContinuousController.instance.StartCoroutine(permanent.RemoveLinkedCard(cardSource, trashCard: false));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            permanent.RemoveLinkedCard(cardSource, trashCard: false));
                     }
                     else
                     {
-                        yield return ContinuousController.instance.StartCoroutine(permanent.RemoveCardSource(cardSource));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            permanent.RemoveCardSource(cardSource));
                     }
+
+                    cardSource.willBeRemoveSources = false;
                 }
             }
         }
