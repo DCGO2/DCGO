@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 
+// Hexeblaumon
 namespace DCGO.CardEffects.EX7
 {
     public class EX7_023 : CEntity_Effect
@@ -10,15 +10,15 @@ namespace DCGO.CardEffects.EX7
         public override List<ICardEffect> CardEffects(EffectTiming timing, CardSource card)
         {
             List<ICardEffect> cardEffects = new List<ICardEffect>();
-            
+
             if (timing == EffectTiming.None)
             {
                 cardEffects.Add(CardEffectFactory.ChangeSelfSAttackStaticEffect(changeValue: 1, isInheritedEffect: false, card: card, condition: null));
                 cardEffects.Add(CardEffectFactory.IcecladSelfStaticEffect(isInheritedEffect: false, card: card, condition: null));
             }
-            
+
             #region When Digivolving
-            
+
             if (timing == EffectTiming.OnEnterFieldAnyone)
             {
                 ActivateClass activateClass = new ActivateClass();
@@ -45,12 +45,12 @@ namespace DCGO.CardEffects.EX7
                 {
                     return CardEffectCommons.IsExistOnBattleAreaDigimon(card);
                 }
-                
+
                 bool CanSelectPermanentCondition(Permanent permanent)
                 {
                     return CardEffectCommons.IsPermanentExistsOnOpponentBattleAreaDigimon(permanent, card);
                 }
-                
+
                 bool CanSelectCardCondition(CardSource cardSource)
                 {
                     return true;
@@ -58,7 +58,7 @@ namespace DCGO.CardEffects.EX7
 
                 bool CanSelectTamerCondition(Permanent permanent)
                 {
-                    if(!CardEffectCommons.IsOwnerPermanent(permanent, card))
+                    if (!CardEffectCommons.IsOwnerPermanent(permanent, card))
                         return permanent.IsTamer;
 
                     return false;
@@ -104,16 +104,17 @@ namespace DCGO.CardEffects.EX7
                     }
                 }
             }
-            #endregion 
-            
+            #endregion
+
             #region Opponent's Turn Effect
 
             if (timing == EffectTiming.None)
             {
                 CanNotSuspendClass canNotSuspendClass = new CanNotSuspendClass();
-                canNotSuspendClass.SetUpICardEffect("Enemy Digimon with less or equal sources to this Digimon can't suspend", CanUseCondition, card);
+                canNotSuspendClass.SetUpICardEffect("", CanUseCondition, card);
                 canNotSuspendClass.SetUpCanNotSuspendClass(PermanentCondition: CantSuspendCondition);
                 cardEffects.Add(canNotSuspendClass);
+                cardEffects.Add(PermanentEffectFactory.StaticAddDetailClass(CanUseCondition, CantSuspendCondition, "Can't Suspend", false, canNotSuspendClass));
 
                 bool CantSuspendCondition(Permanent permanent)
                 {
@@ -121,7 +122,7 @@ namespace DCGO.CardEffects.EX7
                     {
                         if (permanent.IsDigimon)
                         {
-                            if(permanent.DigivolutionCards.Count <= card.PermanentOfThisCard().DigivolutionCards.Count)
+                            if (permanent.DigivolutionCards.Count <= card.PermanentOfThisCard().DigivolutionCards.Count)
                             {
                                 if (!permanent.TopCard.CanNotBeAffected(canNotSuspendClass))
                                     return true;
