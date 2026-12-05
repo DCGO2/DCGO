@@ -3164,6 +3164,32 @@ public class IPlacePermanentToDigivolutionCards
 
                         Placed = true;
                     }
+                    else if (DigivolutionPermanent.TopCard != null && getDigivolutionPermanent.TopCard != null && DigivolutionPermanent.IsToken && DigivolutionPermanent.willBeRemoveField)
+                    {
+                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(
+                            CardEffectCommons.OnDeletionHashtable(
+                                new List<Permanent> { DigivolutionPermanent },
+                                _cardEffect,
+                                null,
+                                false
+                            ),
+                            EffectTiming.OnLeaveFieldAnyone));
+
+                        if (DigivolutionPermanent != null
+                            && DigivolutionPermanent.TopCard != null
+                            && DigivolutionPermanent.willBeRemoveField)
+                        {
+                            yield return ContinuousController.instance.StartCoroutine(
+                                CardObjectController.RemoveField(
+                                    DigivolutionPermanent,
+                                    ignoreOverflow: true));
+
+                            if (DigivolutionPermanent.TopCard == null)
+                            {
+                                Placed = true;
+                            }
+                        }
+                    }
                 }
             }
         }
