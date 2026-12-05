@@ -192,79 +192,86 @@ namespace DCGO.CardEffects.BT12
 
                                 IEnumerator SelectPermanentCoroutine1(Permanent permanent)
                                 {
-                                    yield return ContinuousController.instance.StartCoroutine(new IPlacePermanentToDigivolutionCards(new List<Permanent[]>() { new Permanent[] { digivolutionPermanent, permanent } }, false, activateClass).PlacePermanentToDigivolutionCards());
-                                }
+                                    yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.PlacePermanentToDigivolutionCardsAndProcessAccordingToResult(
+                                        digivolutionPermanent,
+                                        permanent,
+                                        activateClass,
+                                        false,
+                                        successProcess: SuccessProcess));
 
-                                if (digivolutionPermanent.TopCard == null && digivolutionPermanent.PlaceOtherPermanentEffect == activateClass)
-                                {
-                                    ContinuousController.instance.PlaySE(GManager.instance.GetComponent<Effects>().BuffSE);
-
-                                    ChangeCostClass changeCostClass = new ChangeCostClass();
-                                    changeCostClass.SetUpICardEffect("Play Cost -3", CanUseCondition1, card);
-                                    changeCostClass.SetUpChangeCostClass(changeCostFunc: ChangeCost, cardSourceCondition: CardSourceCondition, rootCondition: RootCondition, isUpDown: isUpDown, isCheckAvailability: () => false, isChangePayingCost: () => true);
-                                    card.Owner.UntilCalculateFixedCostEffect.Add((_timing) => changeCostClass);
-
-                                    yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ShowReducedCost(_hashtable));
-
-                                    bool CanUseCondition1(Hashtable hashtable)
+                                    IEnumerator SuccessProcess()
                                     {
-                                        return true;
-                                    }
+                                        ContinuousController.instance.PlaySE(GManager.instance.GetComponent<Effects>().BuffSE);
 
-                                    int ChangeCost(CardSource cardSource, int Cost, SelectCardEffect.Root root, List<Permanent> targetPermanents)
-                                    {
-                                        if (CardSourceCondition(cardSource))
-                                        {
-                                            if (RootCondition(root))
-                                            {
-                                                if (PermanentsCondition(targetPermanents))
-                                                {
-                                                    Cost -= 3;
-                                                }
-                                            }
-                                        }
+                                        ChangeCostClass changeCostClass = new ChangeCostClass();
+                                        changeCostClass.SetUpICardEffect("Play Cost -3", CanUseCondition1, card);
+                                        changeCostClass.SetUpChangeCostClass(changeCostFunc: ChangeCost, cardSourceCondition: CardSourceCondition, rootCondition: RootCondition, isUpDown: isUpDown, isCheckAvailability: () => false, isChangePayingCost: () => true);
+                                        card.Owner.UntilCalculateFixedCostEffect.Add((_timing) => changeCostClass);
 
-                                        return Cost;
-                                    }
+                                        yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ShowReducedCost(_hashtable));
 
-                                    bool PermanentsCondition(List<Permanent> targetPermanents)
-                                    {
-                                        if (targetPermanents == null)
+                                        bool CanUseCondition1(Hashtable hashtable)
                                         {
                                             return true;
                                         }
-                                        else
+
+                                        int ChangeCost(CardSource cardSource, int Cost, SelectCardEffect.Root root, List<Permanent> targetPermanents)
                                         {
-                                            if (targetPermanents.Count((targetPermanent) => targetPermanent != null) == 0)
+                                            if (CardSourceCondition(cardSource))
+                                            {
+                                                if (RootCondition(root))
+                                                {
+                                                    if (PermanentsCondition(targetPermanents))
+                                                    {
+                                                        Cost -= 3;
+                                                    }
+                                                }
+                                            }
+
+                                            return Cost;
+                                        }
+
+                                        bool PermanentsCondition(List<Permanent> targetPermanents)
+                                        {
+                                            if (targetPermanents == null)
                                             {
                                                 return true;
                                             }
-                                        }
-
-                                        return false;
-                                    }
-
-                                    bool CardSourceCondition(CardSource cardSource)
-                                    {
-                                        if (cardSource != null)
-                                        {
-                                            if (cardSource == card)
+                                            else
                                             {
-                                                return true;
+                                                if (targetPermanents.Count((targetPermanent) => targetPermanent != null) == 0)
+                                                {
+                                                    return true;
+                                                }
                                             }
+
+                                            return false;
                                         }
 
-                                        return false;
-                                    }
+                                        bool CardSourceCondition(CardSource cardSource)
+                                        {
+                                            if (cardSource != null)
+                                            {
+                                                if (cardSource == card)
+                                                {
+                                                    return true;
+                                                }
+                                            }
 
-                                    bool RootCondition(SelectCardEffect.Root root)
-                                    {
-                                        return true;
-                                    }
+                                            return false;
+                                        }
 
-                                    bool isUpDown()
-                                    {
-                                        return true;
+                                        bool RootCondition(SelectCardEffect.Root root)
+                                        {
+                                            return true;
+                                        }
+
+                                        bool isUpDown()
+                                        {
+                                            return true;
+                                        }
+
+                                        yield return null;
                                     }
                                 }
                             }
