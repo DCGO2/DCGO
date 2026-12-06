@@ -313,7 +313,6 @@ public class PlayCardClass
         bool isEvolution = false;
 
         List<CardSource> playedCards_fixed = new List<CardSource>();
-        List<CardSource> cardsMarkedWillBeRemoveSources = new List<CardSource>();
 
         foreach (CardSource card in CardSources)
         {
@@ -597,16 +596,6 @@ public class PlayCardClass
             }
 
             #endregion
-
-            // Mark cards being used from Digivolution Cards before BeforePayCost effects.
-            if (Root == SelectCardEffect.Root.DigivolutionCards &&
-                card.Owner.GetFieldPermanents().Any(
-                    permanent => permanent.DigivolutionCards.Contains(card)) &&
-                !card.willBeRemoveSources)
-            {
-                card.willBeRemoveSources = true;
-                cardsMarkedWillBeRemoveSources.Add(card);
-            }
 
             #region HashTable Setting
 
@@ -978,11 +967,6 @@ public class PlayCardClass
 
             if (endPlayCard)
             {
-                if (cardsMarkedWillBeRemoveSources.Remove(card))
-                {
-                    card.willBeRemoveSources = false;
-                }
-
                 continue;
             }
 
@@ -1070,13 +1054,6 @@ public class PlayCardClass
         #endregion
 
         #endregion
-        // Reset flags set by this PlayCard operation.
-        foreach (CardSource cardSource in cardsMarkedWillBeRemoveSources)
-        {
-            cardSource.willBeRemoveSources = false;
-        }
-
-        cardsMarkedWillBeRemoveSources.Clear();
     }
 
     IEnumerator OffMemoryPredictionLine()
