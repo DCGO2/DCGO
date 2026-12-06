@@ -171,7 +171,8 @@ namespace DCGO.CardEffects.LM
                     isFromOnly1Permanent: false,
                     activateClass: activateClass,
                     afterSelectionCoroutine: AfterTrashedCards,
-                    canEndNotMax: true
+                    canEndNotMax: true,
+                    canEndSelectCondition: true
                 ));
 
                 IEnumerator AfterTrashedCards(Permanent permanent, List<CardSource> cards)
