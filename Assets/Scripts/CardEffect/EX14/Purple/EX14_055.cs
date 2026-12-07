@@ -145,11 +145,18 @@ namespace DCGO.CardEffects.EX14
                         canNoSelect: true,
                         canEndNotMax: true,
                         selectPermanentCoroutine: null,
-                        afterSelectPermanentCoroutine: null,
+                        afterSelectPermanentCoroutine: AfterSelectPermanentCoroutine,
                         mode: SelectPermanentEffect.Mode.Destroy,
                         cardEffect: activateClass);
 
                     selectPermanentEffect.SetUpCustomMessage($"Select up to {maxCount} level {MaxLevel()} or lower Digimon to delete.", "The opponent is selecting Digimon to delete.");
+
+                    IEnumerator AfterSelectPermanentCoroutine(List<Permanent> selectedPermanents)
+                    {
+                        if (selectedPermanents.Count == 0) activateClass.RemoveUse();
+
+                        yield return null;
+                    }
 
                     yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
                 }
