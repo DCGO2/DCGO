@@ -83,8 +83,7 @@ namespace DCGO.CardEffects.P
 
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.CanDeclareOptionDelayEffect(card)
-                        && CardEffectCommons.IsOwnerTurn(card)
-                        && CardEffectCommons.HasMatchConditionPermanent(DeleteCostCondition);
+                        && CardEffectCommons.IsOwnerTurn(card);
 
                 IEnumerator ActivateCoroutine(Hashtable _hashtable)
                 {
@@ -108,7 +107,7 @@ namespace DCGO.CardEffects.P
                             canTargetCondition_ByPreSelecetedList: null,
                             canEndSelectCondition: null,
                             maxCount: 1,
-                            canNoSelect: false,
+                            canNoSelect: true,
                             canEndNotMax: false,
                             selectPermanentCoroutine: SelectPermanentCoroutine,
                             afterSelectPermanentCoroutine: null,
