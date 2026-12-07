@@ -127,16 +127,11 @@ public partial class CardEffectCommons
             yield return ContinuousController.instance.StartCoroutine(
                 selectPermanentEffect.Activate());
 
+            // Selecting a Digimon can always end the selection; ending with none selected is only
+            // allowed when the caller asked for it (canEndSelectCondition).
             bool CanEndSelectCondition(List<Permanent> permanents)
-            {
-                if (canEndSelectCondition = true
-                && permanents.Count <= 0)
-                {
-                    return true;
-                }
-
-                return false;
-            }
+                => permanents.Count > 0
+                    || canEndSelectCondition;
 
             IEnumerator SelectPermanentCoroutine(Permanent permanent)
             {
