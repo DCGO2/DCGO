@@ -60,7 +60,6 @@ namespace DCGO.CardEffects.EX14
             {
                 bool SourceCondition(CardSource source)
                     => source.IsDigimon
-                        && source.HasLevel
                         && source.IsLevel3
                         && source.HasImpmonName;
 
