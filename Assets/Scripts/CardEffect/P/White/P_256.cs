@@ -109,7 +109,7 @@ namespace DCGO.CardEffects.P
                 bool CanSelectCardCondition(CardSource cardSource, SelectCardEffect.Root root)
                     => HasFolderTrait(cardSource)
                         && cardSource.HasPlayCost
-                        && cardSource.BasePlayCostFromEntity <= 5
+                        && cardSource.GetCostItself <= 5
                         && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass, root);
 
                 bool CanPlayFromHand()
