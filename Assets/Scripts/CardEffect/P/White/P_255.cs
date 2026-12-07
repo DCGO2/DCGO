@@ -27,9 +27,9 @@ namespace DCGO.CardEffects.P
                     => CardEffectCommons.CanTriggerOptionMainEffect(hashtable, card);
 
                 bool CanSelectCardCondition(CardSource cardSource)
-                    => (cardSource.HasText("Omnimon") || cardSource.HasText("Royal Knight") || cardSource.HasRoyalKnightTraits)
+                    => (cardSource.HasText("Omnimon") || cardSource.HasText("Royal Knight"))
                         && cardSource.HasPlayCost
-                        && cardSource.BasePlayCostFromEntity <= 6
+                        && cardSource.GetCostItself <= 6
                         && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass);
 
                 IEnumerator ActivateCoroutine(Hashtable _hashtable)
