@@ -1725,8 +1725,9 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
-            && cardName != "Blimpmon"))
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
+            && cardName != "Blimpmon" && cardName != "MasterBlimpmon"))
             {
                 return true;
             }
