@@ -3089,88 +3089,94 @@ public class IPlacePermanentToDigivolutionCards
 
                 if (DigivolutionPermanent != null && getDigivolutionPermanent != null)
                 {
-                    if (DigivolutionPermanent.TopCard != null && getDigivolutionPermanent.TopCard != null && !getDigivolutionPermanent.IsToken && DigivolutionPermanent.willBeRemoveField)
+                    if (DigivolutionPermanent.TopCard != null
+                        && getDigivolutionPermanent.TopCard != null
+                        && !getDigivolutionPermanent.IsToken
+                        && DigivolutionPermanent.willBeRemoveField)
                     {
                         #region "When permanents leave the battle area" effect
 
-                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(
-                            CardEffectCommons.OnDeletionHashtable(
-                                new List<Permanent> { DigivolutionPermanent },
-                                _cardEffect,
-                                null,
-                                false
-                            ),
-                            EffectTiming.OnLeaveFieldAnyone));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            GManager.instance.autoProcessing.StackSkillInfos(
+                                CardEffectCommons.OnDeletionHashtable(
+                                    new List<Permanent> { DigivolutionPermanent },
+                                    _cardEffect,
+                                    null,
+                                    false
+                                ),
+                                EffectTiming.OnLeaveFieldAnyone));
 
                         #endregion
 
-                        yield return ContinuousController.instance.StartCoroutine(DigivolutionPermanent.DiscardEvoRoots());
+                        // Recheck after interruptive effects.
+                        if (DigivolutionPermanent == null
+                            || DigivolutionPermanent.TopCard == null
+                            || !DigivolutionPermanent.willBeRemoveField)
+                        {
+                            continue;
+                        }
+
+                        bool isToken = DigivolutionPermanent.IsToken;
+
+                        yield return ContinuousController.instance.StartCoroutine(
+                            DigivolutionPermanent.DiscardEvoRoots());
 
                         CardSource cardSource = DigivolutionPermanent.TopCard;
 
                         #region record used effect
 
-                        if (_cardEffect != null)
+                        if (_cardEffect != null && DigivolutionPermanent.TopCard != null)
                         {
-                            if (DigivolutionPermanent.TopCard != null)
-                            {
-                                DigivolutionPermanent.PlaceOtherPermanentEffect = _cardEffect;
-                            }
+                            DigivolutionPermanent.PlaceOtherPermanentEffect = _cardEffect;
                         }
 
                         #endregion
 
-                        yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveField(
-                            DigivolutionPermanent,
-                            ignoreOverflow: true));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            CardObjectController.RemoveField(
+                                DigivolutionPermanent,
+                                ignoreOverflow: true));
 
-                        List<CardSource> digivolutionCards = new List<CardSource>() { cardSource };
-
-                        if (_toTop)
+                        if (isToken)
                         {
-                            yield return ContinuousController.instance.StartCoroutine(getDigivolutionPermanent.AddDigivolutionCardsTop(digivolutionCards, _cardEffect));
-                        }
-                        else
-                        {
-                            yield return ContinuousController.instance.StartCoroutine(getDigivolutionPermanent.AddDigivolutionCardsBottom(digivolutionCards, _cardEffect, _skipEffectAndActivateSkill));
-                        }
-
-                        cardSource.cEntity_EffectController.InitUseCountThisTurn();
-
-                        addedDigivolutionCards.Add(cardSource);
-
-                        Placed = true;
-                    }
-                    else if (DigivolutionPermanent.TopCard != null && getDigivolutionPermanent.TopCard != null && DigivolutionPermanent.IsToken && DigivolutionPermanent.willBeRemoveField)
-                    {
-                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(
-                            CardEffectCommons.OnDeletionHashtable(
-                                new List<Permanent> { DigivolutionPermanent },
-                                _cardEffect,
-                                null,
-                                false
-                            ),
-                            EffectTiming.OnLeaveFieldAnyone));
-
-                        if (DigivolutionPermanent != null
-                            && DigivolutionPermanent.TopCard != null
-                            && DigivolutionPermanent.willBeRemoveField)
-                        {
-                            yield return ContinuousController.instance.StartCoroutine(
-                                CardObjectController.RemoveField(
-                                    DigivolutionPermanent,
-                                    ignoreOverflow: true));
-
+                            // Tokens cannot become digivolution cards.
+                            // Successful placement only requires leaving the field.
                             if (DigivolutionPermanent.TopCard == null)
                             {
                                 Placed = true;
                             }
                         }
+                        else
+                        {
+                            List<CardSource> digivolutionCards = new List<CardSource>() { cardSource };
+
+                            if (_toTop)
+                            {
+                                yield return ContinuousController.instance.StartCoroutine(
+                                    getDigivolutionPermanent.AddDigivolutionCardsTop(
+                                        digivolutionCards,
+                                        _cardEffect,
+                                        _skipEffectAndActivateSkill));
+                            }
+                            else
+                            {
+                                yield return ContinuousController.instance.StartCoroutine(
+                                    getDigivolutionPermanent.AddDigivolutionCardsBottom(
+                                        digivolutionCards,
+                                        _cardEffect,
+                                        _skipEffectAndActivateSkill));
+                            }
+
+                            cardSource.cEntity_EffectController.InitUseCountThisTurn();
+
+                            addedDigivolutionCards.Add(cardSource);
+
+                            Placed = true;
+                        }
                     }
                 }
             }
         }
-
         #region add log
 
         if (addedDigivolutionCards.Count >= 1)

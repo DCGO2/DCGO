@@ -179,7 +179,7 @@ public partial class CardEffectCommons
                     {
                         if (toTop)
                         {
-                            yield return ContinuousController.instance.StartCoroutine(selectedPermanent.AddDigivolutionCardsTop(new List<CardSource>() { selectedCard }, cardEffect, faceDown));
+                            yield return ContinuousController.instance.StartCoroutine(selectedPermanent.AddDigivolutionCardsTop(new List<CardSource>() { selectedCard }, cardEffect, isFacedown: faceDown));
                         }
                         else
                         {
