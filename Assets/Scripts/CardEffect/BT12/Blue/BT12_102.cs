@@ -35,7 +35,7 @@ namespace DCGO.CardEffects.BT12
                             return permanent1 != permanent
                                 && CardEffectCommons.IsPermanentExistsOnOwnerBattleAreaDigimon(permanent1, card)
                                 && permanent1.TopCard.CardColors.Contains(CardColor.Blue)
-                                && !permanent.IsToken
+                                && !permanent1.IsToken
                                 && !permanent1.TopCard.CanNotBeAffected(activateClass);
                         }
 
@@ -216,7 +216,7 @@ namespace DCGO.CardEffects.BT12
                             return permanent1 != permanent
                                 && CardEffectCommons.IsPermanentExistsOnOwnerBattleAreaDigimon(permanent1, card)
                                 && permanent1.TopCard.CardColors.Contains(CardColor.Blue)
-                                && !permanent.IsToken
+                                && !permanent1.IsToken
                                 && !permanent1.TopCard.CanNotBeAffected(activateClass);
                         }
 

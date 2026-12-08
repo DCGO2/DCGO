@@ -86,13 +86,14 @@ namespace DCGO.CardEffects.BT15
                         level = selectedPermanent.TopCard.Level;
 
                     yield return ContinuousController.instance.StartCoroutine(
-                        CardEffectCommons.PlacePermanentInSecurityAndProcessAccordingToResult(
-                            targetPermanent: selectedPermanent,
+                        CardEffectCommons.PlacePermanentToDigivolutionCardsAndProcessAccordingToResult(
+                            permanent: selectedPermanent,
+                            targetPermanent: thisPermanent,
                             activateClass: activateClass,
                             toTop: false,
                             SuccessProcess));
 
-                    IEnumerator SuccessProcess(CardSource cardSource)
+                    IEnumerator SuccessProcess()
                     {
                         if (CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition))
                         {
