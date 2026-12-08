@@ -83,15 +83,11 @@ namespace DCGO.CardEffects.BT25
 
             int ChangeCost(CardSource cardSource, int Cost, SelectCardEffect.Root root, List<Permanent> targetPermanents)
             {
-                if (CardCondition(cardSource))
+                if (CardCondition(cardSource)
+                && RootCondition(root)
+                && PermanentsCondition(targetPermanents))
                 {
-                    if (RootCondition(root))
-                    {
-                        if (PermanentsCondition(targetPermanents))
-                        {
-                            Cost -= 3;
-                        }
-                    }
+                    Cost -= 3;
                 }
 
                 return Cost;
@@ -99,19 +95,8 @@ namespace DCGO.CardEffects.BT25
 
             bool PermanentsCondition(List<Permanent> targetPermanents)
             {
-                if (targetPermanents == null)
-                {
-                    return true;
-                }
-                else
-                {
-                    if (targetPermanents.Count((targetPermanent) => targetPermanent != null) == 0)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
+                return targetPermanents == null
+                        || targetPermanents.Count((targetPermanent) => targetPermanent != null) == 0;
             }
 
             bool RootCondition(SelectCardEffect.Root root)
@@ -131,12 +116,20 @@ namespace DCGO.CardEffects.BT25
 
                 string EffectDescription()
                     => "[Your Turn] [Once Per Turn] When you would use an Option card with the [Glowing Dawn] trait, by trashing the bottom face-down card under any of your Tamers, reduce the cost by 3.";
-                
+
                 bool CanNoSelect(Hashtable hashtable)
                 {
                     CardSource cardSource = CardEffectCommons.GetCardFromHashtable(hashtable);
 
+                    if (cardSource == null)
+                        return false;
+
+                    // Free plays do not need to pass the memory/cost check.
+                    if (!CardEffectCommons.GetPayCostFromHashtable(hashtable))
+                        return true;
+
                     SelectCardEffect.Root root = SelectCardEffect.Root.None;
+
                     if (CardEffectCommons.IsExistOnHand(cardSource))
                         root = SelectCardEffect.Root.Hand;
                     else if (CardEffectCommons.IsExistInAnyTrash(cardSource))
@@ -145,9 +138,9 @@ namespace DCGO.CardEffects.BT25
                         root = SelectCardEffect.Root.DigivolutionCards;
                     else if (CardEffectCommons.IsExistLinked(cardSource))
                         root = SelectCardEffect.Root.LinkedCards;
-                    
-                    return cardSource != null
-                        && cardSource.PayingCost(root, null, checkAvailability: false) <= cardSource.Owner.MaxMemoryCost;
+
+                    return cardSource.PayingCost(root, null, checkAvailability: false)
+                        <= cardSource.Owner.MaxMemoryCost;
                 }
 
                 bool CanUseCondition(Hashtable hashtable)
