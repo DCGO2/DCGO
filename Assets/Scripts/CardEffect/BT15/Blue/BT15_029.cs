@@ -118,7 +118,12 @@ namespace DCGO.CardEffects.BT15
 
                             IEnumerator SelectPermanentCoroutine(Permanent permanent)
                             {
-                                yield return ContinuousController.instance.StartCoroutine(new DeckBottomBounceClass(new List<Permanent> { permanent }, hashtable).DeckBounce());
+                                if (!permanent.TopCard.CanNotBeAffected(activateClass))
+                                {
+                                    yield return ContinuousController.instance.StartCoroutine(new DeckBottomBounceClass(new List<Permanent> { permanent }, hashtable).DeckBounce());
+                                }
+
+                                yield return null;
                             }
                         }
                     }
