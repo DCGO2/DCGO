@@ -101,17 +101,56 @@ namespace DCGO.CardEffects.EX8
                         }
                     }
 
-                    if (card.Owner.ExecutingCards.Contains(card))
-                    {
-                        yield return ContinuousController.instance.StartCoroutine(card.Owner.brainStormObject.CloseBrainstrorm(card));
+                    ActivateClass activateClass2 = new ActivateClass();
+                    activateClass2.SetUpICardEffect("Add this card to hand", CanUseCondition2, card);
+                    activateClass2.SetUpActivateClass(CanActivateCondition2, ActivateCoroutine2, -1, false, EffectDiscription2());
 
-                        yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddHandCards(new List<CardSource>() { card }, false, activateClass));
+                    string EffectDiscription2()
+                    {
+                        return "Add this card to your hand.";
+                    }
+
+                    bool CanUseCondition2(Hashtable hashtable)
+                    {
+                        return true;
+                    }
+
+                    bool CanActivateCondition2(Hashtable hashtable)
+                    {
+                        return card.Owner.ExecutingCards.Contains(card);
+                    }
+
+                    IEnumerator ActivateCoroutine2(Hashtable _hashtable2)
+                    {
+                        if (card.Owner.ExecutingCards.Contains(card))
+                        {
+                            yield return ContinuousController.instance.StartCoroutine(
+                                card.Owner.brainStormObject.CloseBrainstrorm(card));
+
+                            yield return ContinuousController.instance.StartCoroutine(
+                                CardObjectController.AddHandCards(
+                                    new List<CardSource>() { card },
+                                    false,
+                                    activateClass2));
+                        }
+                    }
+
+                    card.Owner.UntilEndBattleEffects.Add(GetCardEffect);
+
+                    ICardEffect GetCardEffect(EffectTiming _timing)
+                    {
+                        if (_timing == EffectTiming.OnEndBattle)
+                        {
+                            return activateClass2;
+                        }
+
+                        return null;
                     }
                 }
             }
-            
+
             #endregion
-            
+
             #region All Turns
 
             if (timing == EffectTiming.None)
