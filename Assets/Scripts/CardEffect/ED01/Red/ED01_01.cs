@@ -17,8 +17,6 @@ namespace DCGO.CardEffects.ED01
             }
             #endregion
 
-            Permanent thisPermanent = card.PermanentOfThisCard();
-
             #region When Attacking
             if (timing == EffectTiming.OnAllyAttack)
             {
@@ -96,27 +94,57 @@ namespace DCGO.CardEffects.ED01
             }
             #endregion
 
-            #region All Turns
-            if (timing == EffectTiming.None)
+            #region Your Turn
+            bool PermanentCondition(Permanent permanent)
             {
-                bool PermanentCondition(Permanent permanent)
-                {
-                    return CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(permanent, card)
-                        && permanent.TopCard.EqualsCardName("Kanata Hondou");
-                }
+                return CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(permanent, card)
+                    && permanent.TopCard.EqualsCardName("Kanata Hondo");
+            }
 
-                bool CanUseCondition()
-                {
-                    return CardEffectCommons.IsExistOnBattleAreaDigimon(card)
-                        && CardEffectCommons.IsOwnerTurn(card)
-                        && CardEffectCommons.HasMatchConditionOwnersPermanent(card, PermanentCondition);
-                }
+            bool CanUseCondition1()
+            {
+                return CardEffectCommons.IsExistOnBattleAreaDigimon(card)
+                    && CardEffectCommons.IsOwnerTurn(card)
+                    && CardEffectCommons.HasMatchConditionPermanent(PermanentCondition);
+            }
 
+            bool CanUseCondition2(Hashtable hashtable)
+                => CanUseCondition1(); 
+
+            if (timing == EffectTiming.OnDetermineDoSecurityCheck)
+            {
                 cardEffects.Add(CardEffectFactory.PierceSelfEffect(
                     isInheritedEffect: false,
                     card: card,
-                    condition: CanUseCondition
+                    condition: CanUseCondition1
                 ));
+            }
+
+            if (timing == EffectTiming.None)
+            {
+                CanAttackTargetDefendingPermanentClass canAttackTargetDefendingPermanentClass = new CanAttackTargetDefendingPermanentClass();
+                canAttackTargetDefendingPermanentClass.SetUpICardEffect($"Can attack unsuspended Digimon", CanUseCondition2, card);
+                canAttackTargetDefendingPermanentClass.SetUpCanAttackTargetDefendingPermanentClass(
+                    attackerCondition: AttackerCondition,
+                    defenderCondition: DefenderCondition,
+                    cardEffectCondition: CardEffectCondition);
+                cardEffects.Add(canAttackTargetDefendingPermanentClass);
+
+                bool AttackerCondition(Permanent attacker)
+                {
+                    return attacker == card.PermanentOfThisCard();
+                }
+
+                bool DefenderCondition(Permanent defender)
+                {
+                    return CardEffectCommons.IsPermanentExistsOnOpponentBattleAreaDigimon(defender, card)
+                        && !defender.IsSuspended;
+                }
+
+                bool CardEffectCondition(ICardEffect cardEffect)
+                {
+                    return true;
+                }
             }
             #endregion
 

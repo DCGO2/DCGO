@@ -73,19 +73,19 @@ namespace DCGO.CardEffects.BT27
             bool OpponentDigimonCondition(Permanent permanent)
                 => CardEffectCommons.IsPermanentExistsOnOpponentBattleAreaDigimon(permanent, card);
 
-            bool OpponentSourcelessDigimonCondition(Permanent permanent)
-                => OpponentDigimonCondition(permanent)
-                    && permanent.DigivolutionCards.Count == 0;
-
             IEnumerator SharedActivateCoroutine(Hashtable hashtable, ActivateClass activateClass)
             {
-                foreach (Permanent permanent in card.Owner.Enemy.GetBattleAreaDigimons().Filter(OpponentDigimonCondition))
+                foreach (Permanent permanent in card.Owner.Enemy.GetBattleAreaPermanents().Filter(OpponentDigimonCondition))
                 {
-                    if (permanent.DigivolutionCards.Count == 0) continue;
+                    if (permanent.HasNoDigivolutionCards) continue;
 
                     yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.TrashDigivolutionCardsFromTopOrBottom(
                         targetPermanent: permanent, trashCount: 2, isFromTop: true, activateClass: activateClass));
                 }
+
+                bool OpponentSourcelessDigimonCondition(Permanent permanent)
+                => OpponentDigimonCondition(permanent)
+                    && permanent.HasNoDigivolutionCards;
 
                 yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.GainCanNotDigivolvePlayerEffect(
                     permanentCondition: OpponentSourcelessDigimonCondition,

@@ -137,11 +137,9 @@ namespace DCGO.CardEffects.LM
             if(timing == EffectTiming.OnStartTurn)
             {
                 ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect("Choose 1 category", CanUseCondition, card);
+                activateClass.SetUpICardEffect("Choose 1 category, reveal enemy top deck, if called same card category, gain immunity to called category of effects", CanUseCondition, card);
                 activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
                 cardEffects.Add(activateClass);
-
-                CardKind selectedCategory = CardKind.Digimon;
 
                 string EffectDescription()
                 {
@@ -179,7 +177,7 @@ namespace DCGO.CardEffects.LM
                     yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
 
                     int actionID = GManager.instance.userSelectionManager.SelectedIntValue;
-                    selectedCategory = (CardKind)actionID;
+                    CardKind selectedCategory = (CardKind)actionID;
 
                     if(!card.Owner.isYou)
                         GManager.instance.commandText.OpenCommandText($"The opponent has chosen to use: {selectedCategory}.");
@@ -207,26 +205,28 @@ namespace DCGO.CardEffects.LM
                         if (revealedCards[0].CardKinds.Contains(selectedCategory))
                         {
                             CanNotAffectedClass canNotAffectedClass = new CanNotAffectedClass();
-                            canNotAffectedClass.SetUpICardEffect($"Isn't affected by opponent's {selectedCategory}'s effects", CanUseCondition, card);
+                            canNotAffectedClass.SetUpICardEffect($"Isn't affected by opponent's {selectedCategory}'s effects", CanUseCondition1, selectedPermanent.TopCard);
                             canNotAffectedClass.SetUpCanNotAffectedClass(CardCondition: CardCondition, SkillCondition: SkillCondition);
                             selectedPermanent.UntilEachTurnEndEffects.Add((_timing) => canNotAffectedClass);
 
                             #region Log
                             string log = "";
-
-                            
                             log += $"\n{card.BaseENGCardNameFromEntity}({card.CardID}) Immunity:";
                             log += $"\n{selectedCategory} effects";
-
                             log += "\n";
 
                             PlayLog.OnAddLog?.Invoke(log);
                             #endregion
 
+                            bool CanUseCondition1(Hashtable hashtable)
+                            {
+                                return CardEffectCommons.IsExistOnBattleAreaDigimon(selectedPermanent.TopCard);
+                            }
+
                             bool CardCondition(CardSource cardSource)
                             {
-                                return CardEffectCommons.IsExistOnBattleAreaDigimon(cardSource) &&
-                                       cardSource.PermanentOfThisCard() == selectedPermanent;
+                                return cardSource == selectedPermanent.TopCard
+                                    && CardEffectCommons.IsExistOnBattleAreaDigimon(selectedPermanent.TopCard);
                             }
 
                             bool SkillCondition(ICardEffect cardEffect)
@@ -234,7 +234,7 @@ namespace DCGO.CardEffects.LM
                                 switch (selectedCategory)
                                 {
                                     case CardKind.Digimon:
-                                        if (cardEffect.IsDigimonEffect || cardEffect.EffectSourceCard.IsDigimon)
+                                        if (cardEffect.IsDigimonEffect)
                                         {
                                             return true;
                                         }
@@ -246,7 +246,7 @@ namespace DCGO.CardEffects.LM
                                         }
                                         break;
                                     case CardKind.Option:
-                                        if (cardEffect.EffectSourceCard.IsOption)
+                                        if (cardEffect.IsOptionEffect)
                                         {
                                             return true;
                                         }

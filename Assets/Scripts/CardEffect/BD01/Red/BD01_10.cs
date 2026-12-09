@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 
 // Kanata Hondo
@@ -15,14 +14,20 @@ namespace DCGO.CardEffects.BD01
             {
                 return CardEffectCommons.IsPermanentExistsOnOwnerBattleAreaDigimon(permanent, card)
                     && permanent.HasPermanentColor(CardColor.Red)
-                    && permanent.TopCard.EqualsTraits("ALYSIAN");
+                    && permanent.TopCard.HasAlysionTraits;
             }
             #endregion
 
             #region Start of Main Phase
             if (timing == EffectTiming.OnStartMainPhase)
             {
-                cardEffects.Add(CardEffectFactory.Gain1MemoryTamerOwnerDigimonConditionalEffect("IF you have a red Digimon with the [ALYSIAN] trait, gain 1 memory", PermanentCondition, null, card));
+                bool condition()
+                {
+                    return CardEffectCommons.IsExistOnBattleArea(card)
+                        && CardEffectCommons.IsOwnerTurn(card);
+                }
+
+                cardEffects.Add(CardEffectFactory.Gain1MemoryTamerOwnerDigimonConditionalEffect("IF you have a red Digimon with the [ALYSION] trait, gain 1 memory", PermanentCondition, condition, card));
             }
             #endregion
 
@@ -31,7 +36,7 @@ namespace DCGO.CardEffects.BD01
             {
                 string EffectDescription()
                 {
-                    return "[All Turns] All of your red [ALYSIAN] trait Digimon get +1000 DP.";
+                    return "[All Turns] All of your red [ALYSION] trait Digimon get +1000 DP.";
                 }
 
                 bool Condition()

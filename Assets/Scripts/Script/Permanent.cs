@@ -1116,7 +1116,11 @@ public class Permanent
     /// <param name="cardEffect"></param>
     /// <param name="skipEffectAndActivateSkill"></param>
     /// <returns></returns>
-    public IEnumerator AddDigivolutionCardsTop(List<CardSource> addedDigivolutionCards, ICardEffect cardEffect, bool isFacedown = false)
+    public IEnumerator AddDigivolutionCardsTop(
+        List<CardSource> addedDigivolutionCards,
+        ICardEffect cardEffect,
+        bool skipEffectAndActivateSkill = false,
+        bool isFacedown = false)
     {
         List<CardSource> addedCards = new List<CardSource>();
 
@@ -1153,7 +1157,7 @@ public class Permanent
             }
         }
 
-        if (addedCards.Count >= 1)
+        if (addedCards.Count >= 1 && !skipEffectAndActivateSkill)
         {
             if (ShowingPermanentCard != null)
             {
@@ -3298,7 +3302,7 @@ public class Permanent
     #endregion
 
     #region Can Be Destroyed
-    public bool CanBeDestroyed()
+    public bool CanBeDestroyed(bool isByBattle = false)
     {
         #region 消滅しない効果
         foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
@@ -3312,7 +3316,7 @@ public class Permanent
                     {
                         if (cardEffect.CanUse(null))
                         {
-                            if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this))
+                            if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this, isByBattle))
                             {
                                 return false;
                             }
@@ -3329,7 +3333,7 @@ public class Permanent
                 {
                     if (cardEffect.CanUse(null))
                     {
-                        if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this))
+                        if (((ICanNotBeDestroyedEffect)cardEffect).CanNotBeDestroyed(this, isByBattle))
                         {
                             return false;
                         }
@@ -3347,7 +3351,7 @@ public class Permanent
     #region Can Be Destroyed By Battle
     public bool CanBeDestroyedByBattle(Permanent AttackingPermanent, Permanent DefendingPermanent, CardSource DefendingCard)
     {
-        if (!CanBeDestroyed())
+        if (!CanBeDestroyed(true))
         {
             return false;
         }

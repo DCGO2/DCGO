@@ -249,6 +249,7 @@ public partial class CardEffectCommons
     /// <param name="failedProcess">IEnumerator to run on failure</param>
     /// <param name="isOptional">If this effect is optional. If true, the user may no select at any time</param>
     /// <returns></returns>
+    /// 
     public static IEnumerator DNADigivolveWithHandOrTrashCardIntoHandOrTrash(
         Func<CardSource, bool> targetCardCondition, 
         Func<Permanent, bool> permanentCondition, 
@@ -387,10 +388,13 @@ public partial class CardEffectCommons
                         yield return ContinuousController.instance.StartCoroutine(SelectTrashCard(owner, dnaTarget, selectedPermanent, isOptional, activateClass, SelectCardCoroutine, permanentCondition, digivolutionCardCondition));
                     if (selectedCardSource != null)
                     {
-                        playedPermanent = PlayTempPermanent(selectedCardSource, true);
-                        if (playedPermanent != null) yield return ContinuousController.instance.StartCoroutine(CardObjectController.CreateNewPermanent(playedPermanent, selectedCardSource.PreferredFrame().FrameID));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            CardObjectController.CreateDNADigivolvePermanent(
+                                selectedCardSource,
+                                activateClass.EffectSourceCard,
+                                selectedCardSource.PreferredFrame().FrameID,
+                                createdPermanent => playedPermanent = createdPermanent));
                     }
-                            
                 }
             }
             else
@@ -400,15 +404,29 @@ public partial class CardEffectCommons
                 else
                     yield return ContinuousController.instance.StartCoroutine(SelectTrashCard(owner, dnaTarget, null, isOptional, activateClass, SelectCardCoroutine, permanentCondition, digivolutionCardCondition));
 
-                if(selectedCardSource != null)
+                if (selectedCardSource != null)
                 {
-                    playedPermanent = PlayTempPermanent(selectedCardSource, true);
+                    yield return ContinuousController.instance.StartCoroutine(
+                        CardObjectController.CreateDNADigivolvePermanent(
+                            selectedCardSource,
+                            activateClass.EffectSourceCard,
+                            selectedCardSource.PreferredFrame().FrameID,
+                            createdPermanent => playedPermanent = createdPermanent));
+
                     if (playedPermanent != null)
                     {
-                        yield return ContinuousController.instance.StartCoroutine(CardObjectController.CreateNewPermanent(playedPermanent, selectedCardSource.PreferredFrame().FrameID));
-                        
-                        yield return ContinuousController.instance.StartCoroutine(SelectPermanent(owner, dnaTarget, playedPermanent, isOptional, activateClass, isWithHandCard, SelectPermanentCoroutine, permanentCondition, digivolutionCardCondition));
-                    }                  
+                        yield return ContinuousController.instance.StartCoroutine(
+                            SelectPermanent(
+                                owner,
+                                dnaTarget,
+                                playedPermanent,
+                                isOptional,
+                                activateClass,
+                                isWithHandCard,
+                                SelectPermanentCoroutine,
+                                permanentCondition,
+                                digivolutionCardCondition));
+                    }
                 }
             }
             #endregion

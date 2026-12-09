@@ -285,6 +285,35 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
+    #region Create DNA Digivolve Permanent
+    public static IEnumerator CreateDNADigivolvePermanent(
+        CardSource selectedCardSource,
+        CardSource card,
+        int frameID,
+        Action<Permanent> onCreated = null)
+    {
+        if (selectedCardSource == null || card == null)
+            yield break;
+
+        if (0 <= frameID && frameID < card.Owner.fieldCardFrames.Count)
+        {
+            Permanent playedPermanent = new Permanent(
+                new List<CardSource>() { selectedCardSource })
+            {
+                IsSuspended = false
+            };
+
+            yield return ContinuousController.instance.StartCoroutine(
+                CardObjectController.CreateNewPermanent(playedPermanent, frameID));
+
+            playedPermanent.UntilEachTurnEndEffects.Add(
+                (_timing) => PermanentEffectFactory.EffectImmunity(playedPermanent, card));
+
+            onCreated?.Invoke(playedPermanent);
+        }
+    }
+    #endregion
+
     #region leave the place
     public static IEnumerator RemoveField(Permanent permanent, bool ignoreOverflow = false)
     {
@@ -561,7 +590,7 @@ public class CardObjectController : MonoBehaviour
         // Cards revealed from the library (eg. "reveal the top X cards" effects) and then returned
         // there were never truly added from outside — track them here so they can be excluded from
         // the OnAddLibraryAnyone trigger below.
-        bool WasAlreadyInLibrary(CardSource cardSource)
+        static bool WasAlreadyInLibrary(CardSource cardSource)
             => cardSource.Owner.LibraryCards.Contains(cardSource) || cardSource.Owner.DigitamaLibraryCards.Contains(cardSource);
 
         HashSet<CardSource> alreadyInLibraryCardSources = new HashSet<CardSource>(cardSources.Filter(WasAlreadyInLibrary));
@@ -659,7 +688,7 @@ public class CardObjectController : MonoBehaviour
         // Cards revealed from the library (eg. "reveal the top X cards" effects) and then returned
         // there were never truly added from outside — track them here so they can be excluded from
         // the OnAddLibraryAnyone trigger below.
-        bool WasAlreadyInLibrary(CardSource cardSource)
+        static bool WasAlreadyInLibrary(CardSource cardSource)
             => cardSource.Owner.LibraryCards.Contains(cardSource) || cardSource.Owner.DigitamaLibraryCards.Contains(cardSource);
 
         HashSet<CardSource> alreadyInLibraryCardSources = new HashSet<CardSource>(cardSources.Filter(WasAlreadyInLibrary));
@@ -796,7 +825,6 @@ public class CardObjectController : MonoBehaviour
     }
     #endregion
 
-
     #region Add card to security
     public static IEnumerator AddSecurityCard(
         CardSource cardSource,
@@ -811,6 +839,9 @@ public class CardObjectController : MonoBehaviour
 
             yield return ContinuousController.instance.StartCoroutine(
                 RemoveFromAllArea(cardSource));
+
+            yield return ContinuousController.instance.StartCoroutine(
+                TriggerOnSendToSecurity(cardSource, faceUp));
 
             if (cardSource.IsDigiEgg)
             {
@@ -844,13 +875,11 @@ public class CardObjectController : MonoBehaviour
                 }
 
                 yield return ContinuousController.instance.StartCoroutine(
-                    new IAddSecurity(cardSource).AddSecurity());
+                    new IAddSecurity(cardSource, faceUp).AddSecurity());
             }
         }
     }
     #endregion
-
-
 
     #region Trigger on place to security
     public static IEnumerator TriggerOnSendToSecurity(CardSource cardSource, bool faceUp = false)
@@ -868,7 +897,6 @@ public class CardObjectController : MonoBehaviour
                 EffectTiming.OnSendToSecurity));
     }
     #endregion
-
 
     #region Shuffle
     public static IEnumerator Shuffle(Player player)

@@ -68,16 +68,6 @@ public class CardSource : MonoBehaviour
 
     public void SetFace(string str = "")
     {
-        // Diagnostic for the security face-up desync (BT27-085 beta bug): a face-down card in
-        // security should only turn face up on purpose, so log where it happens and on whose client.
-        if (IsFlipped && Owner != null && Owner.SecurityCards.Contains(this))
-        {
-            UnityEngine.Debug.LogWarning(
-                $"[SecurityFaceUp] {BaseENGCardNameFromEntity} ({CardID}, index {CardIndex}) turned face up in " +
-                $"{(Owner.isYou ? "your" : "the opponent's")} security (position {Owner.SecurityCards.IndexOf(this)} of {Owner.SecurityCards.Count})" +
-                $"{(str != "" ? $", from - {str}" : "")}\n{Environment.StackTrace}");
-        }
-
         IsFlipped = false;
 
         if (str != "")
@@ -1399,13 +1389,26 @@ public class CardSource : MonoBehaviour
             }
             #endregion
 
+            List<IChangeBaseCardNameEffect> changeEffects = new List<IChangeBaseCardNameEffect>();
+            List<IOverrideBaseCardNameEffect> overrideEffects = new List<IOverrideBaseCardNameEffect>();
+
             #region card effects that change base card names
 
             if (isDigivolutionCard)
             {
-                EffectList_ExceptAddedEffects(EffectTiming.None)
-                    .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                    .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                foreach(ICardEffect cardEffect in EffectList_ExceptAddedEffects(EffectTiming.None))
+                {
+                    if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            changeEffects.Add(changeEffect);
+                    }
+                    if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            overrideEffects.Add(overrideEffect);
+                    }
+                }
             }
             else
             {
@@ -1413,35 +1416,72 @@ public class CardSource : MonoBehaviour
 
                 if (PermanentOfThisCard() == null)
                 {
-                    EffectList(EffectTiming.None)
-                        .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                        .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                    foreach(ICardEffect cardEffect in EffectList(EffectTiming.None))
+                    {
+                        if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                        {
+                            if (cardEffect.CanUse(null))
+                                changeEffects.Add(changeEffect);
+                        }
+                        if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                        {
+                            if (cardEffect.CanUse(null))
+                                overrideEffects.Add(overrideEffect);
+                        }
+                    }
                 }
 
                 #endregion
 
                 #region the effects of permanents
-
-                GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
+                var permanentEffects = GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
                     .Map(player => player.GetFieldPermanents())
                     .Flat()
                     .Map(permanent => permanent.EffectList(EffectTiming.None))
-                    .Flat()
-                    .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                    .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                    .Flat();
 
+                foreach(ICardEffect cardEffect in permanentEffects)
+                {
+                    if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            changeEffects.Add(changeEffect);
+                    }
+                    if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            overrideEffects.Add(overrideEffect);
+                    }
+                }
                 #endregion
 
                 #region the effects of players
 
-                GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
+                var playerEffects = GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
                     .Map(player => player.EffectList(EffectTiming.None))
-                    .Flat()
-                    .Filter(cardEffect => cardEffect is IChangeBaseCardNameEffect && cardEffect.CanUse(null))
-                    .ForEach(cardEffect => baseCardNames = ((IChangeBaseCardNameEffect)cardEffect).ChangeBaseCardNames(baseCardNames, this));
+                    .Flat();
 
+                foreach(ICardEffect cardEffect in playerEffects)
+                {
+                    if (cardEffect is IChangeBaseCardNameEffect changeEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            changeEffects.Add(changeEffect);
+                    }
+                    if (cardEffect is IOverrideBaseCardNameEffect overrideEffect)
+                    {
+                        if (cardEffect.CanUse(null))
+                            overrideEffects.Add(overrideEffect);
+                    }
+                }
                 #endregion
             }
+
+            #region apply change effects, then override effects
+            changeEffects.ForEach(changeEffect => baseCardNames = changeEffect.ChangeBaseCardNames(baseCardNames, this));
+
+            overrideEffects.ForEach(overrideEffect => baseCardNames = overrideEffect.OverrideBaseCardNames(baseCardNames, this));
+            #endregion
 
             #endregion
 
@@ -1499,7 +1539,7 @@ public class CardSource : MonoBehaviour
         string replaced = name.Replace(" ", "");
         string lower = name.ToLower();
 
-        return CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0]).Some((cardName) =>
+        return CardNames.Filter(cardName => !cardName.Contains(CardEffectFactory.NAME_SEPARATOR)).Some((cardName) =>
         cardName.Equals(name)
         || cardName.Equals(replaced)
         || cardName.Replace(" ", "").Equals(replaced)
@@ -1632,8 +1672,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Greymon") || cardName.Contains("greymon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Greymon") || cardName.Contains("greymon"))
             && cardName != "DoruGreymon"
             && cardName != "BurningGreymon"
             && cardName != "DexDoruGreymon"))
@@ -1653,8 +1692,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Garurumon") || cardName.Contains("garurumon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Garurumon") || cardName.Contains("garurumon"))
             && cardName != "KendoGarurumon"))
             {
                 return true;
@@ -1674,7 +1712,7 @@ public class CardSource : MonoBehaviour
         {
             if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
             .Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
-            && cardName != "Blimpmon"))
+            && cardName != "Blimpmon" && cardName != "MasterBlimpmon"))
             {
                 return true;
             }
@@ -1691,8 +1729,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Agumon") || cardName.Contains("agumon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Agumon") || cardName.Contains("agumon"))
             && cardName != "Pagumon"))
             {
                 return true;
@@ -1710,8 +1747,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Dramon") || cardName.Contains("dramon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Dramon") || cardName.Contains("dramon"))
             && cardName != "Indramon"))
             {
                 return true;
@@ -1729,8 +1765,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Veemon") || cardName.Contains("veemon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Veemon") || cardName.Contains("veemon"))
             && cardName != "DemiVeemon"))
             {
                 return true;
@@ -1745,7 +1780,7 @@ public class CardSource : MonoBehaviour
 
     #region whether this card has at least 1 card name that contains "AAntibody"
 
-    public bool HasXAntiBodyName => CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0]).Some(DataBase.IsContainingXAntibodyString);
+    public bool HasXAntiBodyName => CardNames.Some(DataBase.IsContainingXAntibodyString);
 
     #endregion
 

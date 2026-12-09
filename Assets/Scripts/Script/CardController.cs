@@ -1385,7 +1385,7 @@ public class PlayPermanentClass
 
                             foreach (ICardEffect effect in _targetPermanent.TopCard.cEntity_EffectController.UseEffectsThisTurn)
                             {
-                                if (effect.OriginalEffectSourceCard is not null)
+                                if (effect.OriginalEffectSourceCard != null)
                                 {
                                     card.cEntity_EffectController.UseEffectsThisTurn.Add(effect);
                                 }
@@ -1944,15 +1944,17 @@ public class DrawClass
     public IEnumerator Draw()
     {
         if (_drawCount <= 0) yield break;
-        if (_player.LibraryCards.Count <= 0) yield break;
+        if (!_player.LibraryCards.Any(cardSource => !cardSource.IsBeingRevealed)) yield break;
 
         List<CardSource> DrawCards = new List<CardSource>();
 
         for (int i = 0; i < _drawCount; i++)
         {
-            if (_player.LibraryCards.Count > 0)
+            List<CardSource> drawableCards = _player.LibraryCards.Filter(cardSource => !cardSource.IsBeingRevealed);
+
+            if (drawableCards.Count > 0)
             {
-                CardSource DrawCard = _player.LibraryCards[0];
+                CardSource DrawCard = drawableCards[0];
 
                 yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveFromAllArea(DrawCard));
 
@@ -3087,62 +3089,94 @@ public class IPlacePermanentToDigivolutionCards
 
                 if (DigivolutionPermanent != null && getDigivolutionPermanent != null)
                 {
-                    if (DigivolutionPermanent.TopCard != null && getDigivolutionPermanent.TopCard != null && !getDigivolutionPermanent.IsToken && DigivolutionPermanent.willBeRemoveField)
+                    if (DigivolutionPermanent.TopCard != null
+                        && getDigivolutionPermanent.TopCard != null
+                        && !getDigivolutionPermanent.IsToken
+                        && DigivolutionPermanent.willBeRemoveField)
                     {
                         #region "When permanents leave the battle area" effect
 
-                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(
-                            CardEffectCommons.OnDeletionHashtable(
-                                new List<Permanent> { DigivolutionPermanent },
-                                _cardEffect,
-                                null,
-                                false
-                            ),
-                            EffectTiming.OnLeaveFieldAnyone));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            GManager.instance.autoProcessing.StackSkillInfos(
+                                CardEffectCommons.OnDeletionHashtable(
+                                    new List<Permanent> { DigivolutionPermanent },
+                                    _cardEffect,
+                                    null,
+                                    false
+                                ),
+                                EffectTiming.OnLeaveFieldAnyone));
 
                         #endregion
 
-                        yield return ContinuousController.instance.StartCoroutine(DigivolutionPermanent.DiscardEvoRoots());
+                        // Recheck after interruptive effects.
+                        if (DigivolutionPermanent == null
+                            || DigivolutionPermanent.TopCard == null
+                            || !DigivolutionPermanent.willBeRemoveField)
+                        {
+                            continue;
+                        }
+
+                        bool isToken = DigivolutionPermanent.IsToken;
+
+                        yield return ContinuousController.instance.StartCoroutine(
+                            DigivolutionPermanent.DiscardEvoRoots());
 
                         CardSource cardSource = DigivolutionPermanent.TopCard;
 
                         #region record used effect
 
-                        if (_cardEffect != null)
+                        if (_cardEffect != null && DigivolutionPermanent.TopCard != null)
                         {
-                            if (DigivolutionPermanent.TopCard != null)
-                            {
-                                DigivolutionPermanent.PlaceOtherPermanentEffect = _cardEffect;
-                            }
+                            DigivolutionPermanent.PlaceOtherPermanentEffect = _cardEffect;
                         }
 
                         #endregion
 
-                        yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveField(
-                            DigivolutionPermanent,
-                            ignoreOverflow: true));
+                        yield return ContinuousController.instance.StartCoroutine(
+                            CardObjectController.RemoveField(
+                                DigivolutionPermanent,
+                                ignoreOverflow: true));
 
-                        List<CardSource> digivolutionCards = new List<CardSource>() { cardSource };
-
-                        if (_toTop)
+                        if (isToken)
                         {
-                            yield return ContinuousController.instance.StartCoroutine(getDigivolutionPermanent.AddDigivolutionCardsTop(digivolutionCards, _cardEffect));
+                            // Tokens cannot become digivolution cards.
+                            // Successful placement only requires leaving the field.
+                            if (DigivolutionPermanent.TopCard == null)
+                            {
+                                Placed = true;
+                            }
                         }
                         else
                         {
-                            yield return ContinuousController.instance.StartCoroutine(getDigivolutionPermanent.AddDigivolutionCardsBottom(digivolutionCards, _cardEffect, _skipEffectAndActivateSkill));
+                            List<CardSource> digivolutionCards = new List<CardSource>() { cardSource };
+
+                            if (_toTop)
+                            {
+                                yield return ContinuousController.instance.StartCoroutine(
+                                    getDigivolutionPermanent.AddDigivolutionCardsTop(
+                                        digivolutionCards,
+                                        _cardEffect,
+                                        _skipEffectAndActivateSkill));
+                            }
+                            else
+                            {
+                                yield return ContinuousController.instance.StartCoroutine(
+                                    getDigivolutionPermanent.AddDigivolutionCardsBottom(
+                                        digivolutionCards,
+                                        _cardEffect,
+                                        _skipEffectAndActivateSkill));
+                            }
+
+                            cardSource.cEntity_EffectController.InitUseCountThisTurn();
+
+                            addedDigivolutionCards.Add(cardSource);
+
+                            Placed = true;
                         }
-
-                        cardSource.cEntity_EffectController.InitUseCountThisTurn();
-
-                        addedDigivolutionCards.Add(cardSource);
-
-                        Placed = true;
                     }
                 }
             }
         }
-
         #region add log
 
         if (addedDigivolutionCards.Count >= 1)
@@ -3603,11 +3637,6 @@ public class IPutSecurityPermanent
         if (topCard == null)
             yield break;
 
-        yield return ContinuousController.instance.StartCoroutine(
-            CardObjectController.TriggerOnSendToSecurity(
-                topCard,
-                _isFaceup));
-
         #region add log
 
         string log = "";
@@ -3654,34 +3683,28 @@ public class IPutSecurityPermanent
 
         #endregion
 
+
         #region place permanent to security
 
         yield return ContinuousController.instance.StartCoroutine(_permanent.DiscardEvoRoots());
         yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveField(_permanent));
-     
+
         if (!topCard.IsToken)
         {
             if (!topCard.IsDigiEgg)
             {
-                yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddSecurityCard(topCard, faceUp: _isFaceup));
-
-                if (!_isFaceup)
-                    topCard.SetReverse();
-                else
-                    topCard.SetFace();
-
-                if (!_toTop)
-                {
-                    topCard.Owner.SecurityCards.Remove(topCard);
-                    topCard.Owner.SecurityCards.Add(topCard);
-                }
-
-                yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().CreateRecoveryEffect(topCard.Owner));
-                yield return ContinuousController.instance.StartCoroutine(new IAddSecurity(topCard).AddSecurity());
+                yield return ContinuousController.instance.StartCoroutine(
+                    CardObjectController.AddSecurityCard(
+                        topCard,
+                        toTop: _toTop,
+                        faceUp: _isFaceup));
             }
             else
             {
-                yield return ContinuousController.instance.StartCoroutine(CardObjectController.AddLibraryBottomCards(new List<CardSource>() { topCard }, cardEffect: cardEffect));
+                yield return ContinuousController.instance.StartCoroutine(
+                    CardObjectController.AddLibraryBottomCards(
+                        new List<CardSource>() { topCard },
+                        cardEffect: cardEffect));
             }
         }
 
@@ -5678,18 +5701,21 @@ public class IReduceSecurity
 
 #endregion
 
+
 #region Add Security
 
 public class IAddSecurity
 {
-    public IAddSecurity(CardSource source)
+    public IAddSecurity(CardSource source, bool faceUp = false)
     {
         _player = source.Owner;
         _cardSource = source;
+        _faceUp = faceUp;
     }
 
     Player _player { get; set; }
     CardSource _cardSource { get; set; }
+    bool _faceUp { get; set; }
 
     public IEnumerator AddSecurity()
     {
@@ -5697,36 +5723,34 @@ public class IAddSecurity
 
         #region "When security cards are added" effect
 
-        #region Hashtable setting
-
         Hashtable hashtable = new Hashtable()
         {
             {"Player", _player},
-            {"CardSources", new List<CardSource> { _cardSource } }
+            {"CardSources", new List<CardSource> { _cardSource } },
+            {"FaceUp", _faceUp }
         };
 
-        #endregion
-
-        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(hashtable, EffectTiming.OnSendToSecurity));
-        yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(hashtable, EffectTiming.OnAddSecurity));
+        yield return ContinuousController.instance.StartCoroutine(
+            GManager.instance.autoProcessing.StackSkillInfos(
+                hashtable, EffectTiming.OnAddSecurity));
 
         #endregion
 
         #region "When face up cards are added"
+
         if (!_cardSource.IsFlipped)
         {
-            #region Hashtable setting
-
             Hashtable faceUpHashtable = new Hashtable()
             {
                 {"Player", _player},
                 {"CardSources", new List<CardSource> { _cardSource } }
             };
 
-            #endregion
-
-            yield return ContinuousController.instance.StartCoroutine(GManager.instance.autoProcessing.StackSkillInfos(faceUpHashtable, EffectTiming.OnFaceUpSecurityIncreased));
+            yield return ContinuousController.instance.StartCoroutine(
+                GManager.instance.autoProcessing.StackSkillInfos(
+                    faceUpHashtable, EffectTiming.OnFaceUpSecurityIncreased));
         }
+
         #endregion
     }
 }
