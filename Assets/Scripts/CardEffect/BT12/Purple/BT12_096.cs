@@ -24,12 +24,12 @@ namespace DCGO.CardEffects.BT12
                 ActivateClass activateClass = new ActivateClass();
                 activateClass.SetUpICardEffect("Digivolution Cost -1", CanUseCondition, card);
                 activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, true, EffectDescription());
-                activateClass.SetHashString("DigivolutionCost-1_BT12_094");
+                activateClass.SetHashString("DigivolutionCost-1_BT12_096");
                 cardEffects.Add(activateClass);
 
                 string EffectDescription()
                 {
-                    return "[Your Turn] If one of your Digimon digivolves into a Digimon card with <Save> in its text, by suspending this Tamer and placing 1 card from under one of your Tamers under that Digimon as one of its digivolution cards, reduce the digivolution cost by 1.";
+                    return "[Your Turn] When any of your Digimon would digivolve into a Digimon card with <Save> in its text or the [Hero] trait, by suspending this Tamer and placing 1 card from under your Tamers as any of their bottom digivolution card, reduce the digivolution cost by 1.";
                 }
 
                 bool CanUseCondition(Hashtable hashtable)
@@ -49,7 +49,12 @@ namespace DCGO.CardEffects.BT12
                 bool CanSelectPermanentCondition(Permanent permanent)
                 {
                     return CardEffectCommons.IsPermanentExistsOnOwnerBattleAreaTamer(permanent, card)
-                        && permanent.DigivolutionCards.Any();
+                        && permanent.DigivolutionCards.Any(CanSelectCardCondition);
+                }
+
+                bool CanSelectCardCondition(CardSource cardSource)
+                {
+                    return !cardSource.willBeRemoveSources;
                 }
 
                 bool PermanentCondition(Permanent permanent)
@@ -104,7 +109,7 @@ namespace DCGO.CardEffects.BT12
                         SelectCardEffect selectCardEffect = GManager.instance.GetComponent<SelectCardEffect>();
 
                         selectCardEffect.SetUp(
-                            canTargetCondition: (cardSource) => true,
+                            canTargetCondition: CanSelectCardCondition,
                             canTargetCondition_ByPreSelecetedList: null,
                             canEndSelectCondition: null,
                             canNoSelect: () => false,
@@ -115,7 +120,7 @@ namespace DCGO.CardEffects.BT12
                             canEndNotMax: false,
                             isShowOpponent: true,
                             mode: SelectCardEffect.Mode.Custom,
-                            root: SelectCardEffect.Root.Custom,
+                            root: SelectCardEffect.Root.DigivolutionCards,
                             customRootCardList: giveDigivolutionCardsTamer.DigivolutionCards,
                             canLookReverseCard: true,
                             selectPlayer: card.Owner,
