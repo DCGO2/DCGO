@@ -14,8 +14,7 @@ public partial class CardEffectCommons
         ICardEffect activateClass,
         string selectString = "Digimon",
         Func<Permanent, List<CardSource>, IEnumerator> afterSelectionCoroutine = null,
-        bool canEndNotMax = false,
-        bool canEndSelectCondition = false)
+        bool canEndNotMax = false)
     {
         if (maxCount <= 0) yield break;
         if (activateClass == null) yield break;
@@ -111,7 +110,7 @@ public partial class CardEffectCommons
                 selectPlayer: card.Owner,
                 canTargetCondition: CanSelectPermanentCondition,
                 canTargetCondition_ByPreSelecetedList: null,
-                canEndSelectCondition: CanEndSelectCondition,
+                canEndSelectCondition: null,
                 maxCount: maxCount,
                 canNoSelect: canNoTrash && NotSelectYet(),
                 canEndNotMax: canEndNotMax,
@@ -126,12 +125,6 @@ public partial class CardEffectCommons
 
             yield return ContinuousController.instance.StartCoroutine(
                 selectPermanentEffect.Activate());
-
-            // Selecting a Digimon can always end the selection; ending with none selected is only
-            // allowed when the caller asked for it (canEndSelectCondition).
-            bool CanEndSelectCondition(List<Permanent> permanents)
-                => permanents.Count > 0
-                    || canEndSelectCondition;
 
             IEnumerator SelectPermanentCoroutine(Permanent permanent)
             {
