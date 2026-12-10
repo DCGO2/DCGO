@@ -175,7 +175,7 @@ namespace DCGO.CardEffects.BT25
                     else if (CardEffectCommons.IsExistLinked(cardSource))
                         root = SelectCardEffect.Root.LinkedCards;
 
-                    return cardSource.PayingCost(root, null, checkAvailability: false)
+                    return cardSource.PayingCost(root, null, checkAvailability: true)
                         <= cardSource.Owner.MaxMemoryCost;
                 }
 
