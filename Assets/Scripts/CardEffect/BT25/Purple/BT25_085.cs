@@ -252,17 +252,17 @@ namespace DCGO.CardEffects.BT25
                     {
                         executed = cardSources != null && cardSources.Count > 0;
 
-                        if (executed)
-                        {
-                            yield return ContinuousController.instance.StartCoroutine(new IUnsuspendPermanents(
-                                new List<Permanent>() { card.PermanentOfThisCard() },
-                                activateClass).Unsuspend());
-                        }
-                        else activateClass.RemoveUse();
-
                         yield return null;
                     }
                 }
+
+                if (executed)
+                {
+                    yield return ContinuousController.instance.StartCoroutine(new IUnsuspendPermanents(
+                        new List<Permanent>() { card.PermanentOfThisCard() },
+                        activateClass).Unsuspend());
+                }
+                else activateClass.RemoveUse();
             }
 
             #endregion
