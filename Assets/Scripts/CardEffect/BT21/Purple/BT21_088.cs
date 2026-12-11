@@ -363,7 +363,8 @@ namespace DCGO.CardEffects.BT21
 
                         bool CardSourceCondition(CardSource cardSource)
                         {
-                            return cardSource.HasSaveText;
+                            return cardSource.HasSaveText
+                                || cardSource.HasHeroTraits;
                         }
 
                         bool RootCondition(SelectCardEffect.Root root)
