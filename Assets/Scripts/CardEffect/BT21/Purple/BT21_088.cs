@@ -183,16 +183,43 @@ namespace DCGO.CardEffects.BT21
                 bool CardCondition(CardSource cardSource)
                 {
                     return cardSource.IsDigimon
-                        && cardSource.HasSaveText;
+                        && (cardSource.HasSaveText
+                            || cardSource.HasHeroTraits);
                 }
 
                 IEnumerator ActivateCoroutine(Hashtable _hashtable)
                 {
-                    yield return ContinuousController.instance.StartCoroutine(new SuspendPermanentsClass(new List<Permanent>() { card.PermanentOfThisCard() }, CardEffectCommons.CardEffectHashtable(activateClass)).Tap());
+                    bool CanSelectPermanentCondition1(Permanent permanent)
+                    {
+                        List<Permanent> Permanents = CardEffectCommons.GetPermanentsFromHashtable(_hashtable);
+
+                        return Permanents != null
+                            && Permanents.Contains(permanent)
+                            && CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(permanent, card)
+                            && !permanent.IsToken;
+                    }
+
+                    if (!CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition1)) yield break;
+
+                    bool suspended = false;
+
+                    yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.SuspendPeremanentAndProcessAccordingToResult(
+                        new List<Permanent>() { card.PermanentOfThisCard() },
+                        activateClass,
+                        SuccessProcess,
+                        null));
+
+                    IEnumerator SuccessProcess(List<Permanent> suspendedPermaments)
+                    {
+                        suspended = true;
+
+                        yield return null;
+                    }
 
                     Permanent giveDigivolutionCardsTamer = null;
                     List<CardSource> selectedDigivolutionCards = new List<CardSource>();
                     Permanent getDigivolutionCardsDigimon = null;
+                    bool isFaceDown = false;
 
                     SelectPermanentEffect selectPermanentEffect = GManager.instance.GetComponent<SelectPermanentEffect>();
 
@@ -222,8 +249,6 @@ namespace DCGO.CardEffects.BT21
 
                     if (giveDigivolutionCardsTamer != null)
                     {
-                        bool isFaceDown = false;
-
                         SelectCardEffect selectCardEffect = GManager.instance.GetComponent<SelectCardEffect>();
 
                         selectCardEffect.SetUp(
@@ -263,104 +288,92 @@ namespace DCGO.CardEffects.BT21
                             yield return null;
                         }
 
-                        bool CanSelectPermanentCondition1(Permanent permanent)
-                        {
-                            List<Permanent> Permanents = CardEffectCommons.GetPermanentsFromHashtable(_hashtable);
+                        selectPermanentEffect.SetUp(
+                            selectPlayer: card.Owner,
+                            canTargetCondition: CanSelectPermanentCondition1,
+                            canTargetCondition_ByPreSelecetedList: null,
+                            canEndSelectCondition: null,
+                            maxCount: 1,
+                            canNoSelect: false,
+                            canEndNotMax: false,
+                            selectPermanentCoroutine: SelectPermanentCoroutine1,
+                            afterSelectPermanentCoroutine: null,
+                            mode: SelectPermanentEffect.Mode.Custom,
+                            cardEffect: activateClass);
 
-                            return Permanents != null
-                                && Permanents.Contains(permanent)
-                                && CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(permanent, card)
-                                && !permanent.IsToken;
+                        selectPermanentEffect.SetUpCustomMessage("Select 1 Digimon that will get digivolution cards.", "The opponent is selecting 1 Digimon that will get digivolution cards.");
+
+                        yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
+
+                        IEnumerator SelectPermanentCoroutine1(Permanent permanent)
+                        {
+                            getDigivolutionCardsDigimon = permanent;
+
+                            yield return null;
+                        }
+                    }
+
+                    if (suspended
+                    && getDigivolutionCardsDigimon != null
+                    && selectedDigivolutionCards.Count >= 1)
+                    {
+                        foreach (CardSource selectedCard in selectedDigivolutionCards)
+                        {
+                            yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().RemoveDigivolveRootEffect(selectedCard, giveDigivolutionCardsTamer));
                         }
 
-                        if (CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition1))
+                        yield return ContinuousController.instance.StartCoroutine(getDigivolutionCardsDigimon.AddDigivolutionCardsBottom(selectedDigivolutionCards, activateClass, false, isFaceDown));
+
+                        ContinuousController.instance.PlaySE(GManager.instance.GetComponent<Effects>().BuffSE);
+
+                        ChangeCostClass changeCostClass = new ChangeCostClass();
+                        changeCostClass.SetUpICardEffect("Digivolution Cost -1", CanUseCondition1, card);
+                        changeCostClass.SetUpChangeCostClass(changeCostFunc: ChangeCost, cardSourceCondition: CardSourceCondition, rootCondition: RootCondition, isUpDown: isUpDown, isCheckAvailability: () => false, isChangePayingCost: () => true);
+                        card.Owner.UntilCalculateFixedCostEffect.Add((_timing) => changeCostClass);
+
+                        yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ShowReducedCost(_hashtable));
+
+                        bool CanUseCondition1(Hashtable hashtable)
                         {
-                            selectPermanentEffect.SetUp(
-                                selectPlayer: card.Owner,
-                                canTargetCondition: CanSelectPermanentCondition1,
-                                canTargetCondition_ByPreSelecetedList: null,
-                                canEndSelectCondition: null,
-                                maxCount: 1,
-                                canNoSelect: false,
-                                canEndNotMax: false,
-                                selectPermanentCoroutine: SelectPermanentCoroutine1,
-                                afterSelectPermanentCoroutine: null,
-                                mode: SelectPermanentEffect.Mode.Custom,
-                                cardEffect: activateClass);
-
-                            selectPermanentEffect.SetUpCustomMessage("Select 1 Digimon that will get digivolution cards.", "The opponent is selecting 1 Digimon that will get digivolution cards.");
-
-                            yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
-
-                            IEnumerator SelectPermanentCoroutine1(Permanent permanent)
-                            {
-                                getDigivolutionCardsDigimon = permanent;
-
-                                yield return null;
-                            }
+                            return true;
                         }
 
-                        if (getDigivolutionCardsDigimon != null
-                        && selectedDigivolutionCards.Count >= 1)
+                        int ChangeCost(CardSource cardSource, int Cost, SelectCardEffect.Root root, List<Permanent> targetPermanents)
                         {
-                            foreach (CardSource selectedCard in selectedDigivolutionCards)
+                            if (CardSourceCondition(cardSource)
+                            && RootCondition(root)
+                            && PermanentsCondition(targetPermanents))
                             {
-                                yield return ContinuousController.instance.StartCoroutine(GManager.instance.GetComponent<Effects>().RemoveDigivolveRootEffect(selectedCard, giveDigivolutionCardsTamer));
+                                Cost -= 1;
                             }
 
-                            yield return ContinuousController.instance.StartCoroutine(getDigivolutionCardsDigimon.AddDigivolutionCardsBottom(selectedDigivolutionCards, activateClass, false, isFaceDown));
+                            return Cost;
+                        }
 
-                            ContinuousController.instance.PlaySE(GManager.instance.GetComponent<Effects>().BuffSE);
+                        bool PermanentsCondition(List<Permanent> targetPermanents)
+                        {
+                            return targetPermanents != null
+                                && targetPermanents.Count(PermanentCondition) >= 1;
+                        }
 
-                            ChangeCostClass changeCostClass = new ChangeCostClass();
-                            changeCostClass.SetUpICardEffect("Digivolution Cost -1", CanUseCondition1, card);
-                            changeCostClass.SetUpChangeCostClass(changeCostFunc: ChangeCost, cardSourceCondition: CardSourceCondition, rootCondition: RootCondition, isUpDown: isUpDown, isCheckAvailability: () => false, isChangePayingCost: () => true);
-                            card.Owner.UntilCalculateFixedCostEffect.Add((_timing) => changeCostClass);
+                        bool PermanentCondition(Permanent targetPermanent)
+                        {
+                            return CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(targetPermanent, card);
+                        }
 
-                            yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ShowReducedCost(_hashtable));
+                        bool CardSourceCondition(CardSource cardSource)
+                        {
+                            return cardSource.HasSaveText;
+                        }
 
-                            bool CanUseCondition1(Hashtable hashtable)
-                            {
-                                return true;
-                            }
+                        bool RootCondition(SelectCardEffect.Root root)
+                        {
+                            return true;
+                        }
 
-                            int ChangeCost(CardSource cardSource, int Cost, SelectCardEffect.Root root, List<Permanent> targetPermanents)
-                            {
-                                if (CardSourceCondition(cardSource)
-                                && RootCondition(root)
-                                && PermanentsCondition(targetPermanents))
-                                {
-                                    Cost -= 1;
-                                }
-
-                                return Cost;
-                            }
-
-                            bool PermanentsCondition(List<Permanent> targetPermanents)
-                            {
-                                return targetPermanents != null
-                                    && targetPermanents.Count(PermanentCondition) >= 1;
-                            }
-
-                            bool PermanentCondition(Permanent targetPermanent)
-                            {
-                                return CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(targetPermanent, card);
-                            }
-
-                            bool CardSourceCondition(CardSource cardSource)
-                            {
-                                return cardSource.HasSaveText;
-                            }
-
-                            bool RootCondition(SelectCardEffect.Root root)
-                            {
-                                return true;
-                            }
-
-                            bool isUpDown()
-                            {
-                                return true;
-                            }
+                        bool isUpDown()
+                        {
+                            return true;
                         }
                     }
                 }
