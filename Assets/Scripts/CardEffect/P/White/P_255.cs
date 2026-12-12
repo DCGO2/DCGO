@@ -133,8 +133,49 @@ namespace DCGO.CardEffects.P
                             yield break;
                         }
 
-                        List<CardSource> sourceCandidates = kingDrasils
-                            .SelectMany(permanent => permanent.DigivolutionCards)
+                        bool KingDrasilWithOmnimonCondition(Permanent permanent)
+                            => KingDrasilCondition(permanent)
+                                && permanent.DigivolutionCards.Any(cardSource => OmnimonCondition(cardSource, SelectCardEffect.Root.DigivolutionCards));
+
+                        List<Permanent> drasilsWithOmnimon = kingDrasils.Where(KingDrasilWithOmnimonCondition).ToList();
+
+                        Permanent selectedDrasil = null;
+
+                        if (drasilsWithOmnimon.Count == 1)
+                        {
+                            selectedDrasil = drasilsWithOmnimon[0];
+                        }
+                        else if (drasilsWithOmnimon.Count >= 2)
+                        {
+                            SelectPermanentEffect selectPermanentEffect = GManager.instance.GetComponent<SelectPermanentEffect>();
+
+                            selectPermanentEffect.SetUp(
+                                selectPlayer: card.Owner,
+                                canTargetCondition: KingDrasilWithOmnimonCondition,
+                                canTargetCondition_ByPreSelecetedList: null,
+                                canEndSelectCondition: null,
+                                maxCount: 1,
+                                canNoSelect: true,
+                                canEndNotMax: false,
+                                selectPermanentCoroutine: SelectPermanentCoroutine,
+                                afterSelectPermanentCoroutine: null,
+                                mode: SelectPermanentEffect.Mode.Custom,
+                                cardEffect: activateClass);
+
+                            selectPermanentEffect.SetUpCustomMessage("Select 1 [King Drasil_7D6] to play [Omnimon] from.", "The opponent is selecting 1 [King Drasil_7D6] to play [Omnimon] from.");
+
+                            yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
+
+                            IEnumerator SelectPermanentCoroutine(Permanent permanent)
+                            {
+                                selectedDrasil = permanent;
+                                yield return null;
+                            }
+                        }
+
+                        if (selectedDrasil == null || !KingDrasilWithOmnimonCondition(selectedDrasil)) yield break;
+
+                        List<CardSource> sourceCandidates = selectedDrasil.DigivolutionCards
                             .Where(cardSource => OmnimonCondition(cardSource, SelectCardEffect.Root.DigivolutionCards))
                             .ToList();
 
