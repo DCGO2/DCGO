@@ -1687,8 +1687,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Greymon") || cardName.Contains("greymon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Greymon") || cardName.Contains("greymon"))
             && cardName != "DoruGreymon"
             && cardName != "BurningGreymon"
             && cardName != "DexDoruGreymon"))
@@ -1708,8 +1707,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Garurumon") || cardName.Contains("garurumon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Garurumon") || cardName.Contains("garurumon"))
             && cardName != "KendoGarurumon"))
             {
                 return true;
@@ -1729,7 +1727,7 @@ public class CardSource : MonoBehaviour
         {
             if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
             .Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
-            && cardName != "Blimpmon"))
+            && cardName != "Blimpmon" && cardName != "MasterBlimpmon"))
             {
                 return true;
             }
@@ -1746,8 +1744,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Agumon") || cardName.Contains("agumon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Agumon") || cardName.Contains("agumon"))
             && cardName != "Pagumon"))
             {
                 return true;
@@ -1765,8 +1762,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Dramon") || cardName.Contains("dramon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Dramon") || cardName.Contains("dramon"))
             && cardName != "Indramon"))
             {
                 return true;
@@ -1784,8 +1780,7 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
-            .Some((cardName) => (cardName.Contains("Veemon") || cardName.Contains("veemon"))
+            if (CardNames.Some((cardName) => (cardName.Contains("Veemon") || cardName.Contains("veemon"))
             && cardName != "DemiVeemon"))
             {
                 return true;
@@ -1800,7 +1795,7 @@ public class CardSource : MonoBehaviour
 
     #region whether this card has at least 1 card name that contains "AAntibody"
 
-    public bool HasXAntiBodyName => CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0]).Some(DataBase.IsContainingXAntibodyString);
+    public bool HasXAntiBodyName => CardNames.Some(DataBase.IsContainingXAntibodyString);
 
     #endregion
 

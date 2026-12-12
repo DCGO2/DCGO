@@ -1116,7 +1116,11 @@ public class Permanent
     /// <param name="cardEffect"></param>
     /// <param name="skipEffectAndActivateSkill"></param>
     /// <returns></returns>
-    public IEnumerator AddDigivolutionCardsTop(List<CardSource> addedDigivolutionCards, ICardEffect cardEffect, bool isFacedown = false)
+    public IEnumerator AddDigivolutionCardsTop(
+        List<CardSource> addedDigivolutionCards,
+        ICardEffect cardEffect,
+        bool skipEffectAndActivateSkill = false,
+        bool isFacedown = false)
     {
         List<CardSource> addedCards = new List<CardSource>();
 
@@ -1153,7 +1157,7 @@ public class Permanent
             }
         }
 
-        if (addedCards.Count >= 1)
+        if (addedCards.Count >= 1 && !skipEffectAndActivateSkill)
         {
             if (ShowingPermanentCard != null)
             {

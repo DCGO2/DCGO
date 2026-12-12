@@ -250,19 +250,19 @@ namespace DCGO.CardEffects.BT25
 
                     IEnumerator AfterSelectCardCoroutine(List<CardSource> cardSources)
                     {
-                        executed = cardSources.Count > 0;
-
-                        if (executed)
-                        {
-                            yield return ContinuousController.instance.StartCoroutine(new IUnsuspendPermanents(
-                                new List<Permanent>() { card.PermanentOfThisCard() },
-                                activateClass).Unsuspend());
-                        }
-                        else activateClass.RemoveUse();
+                        executed = cardSources != null && cardSources.Count > 0;
 
                         yield return null;
                     }
                 }
+
+                if (executed)
+                {
+                    yield return ContinuousController.instance.StartCoroutine(new IUnsuspendPermanents(
+                        new List<Permanent>() { card.PermanentOfThisCard() },
+                        activateClass).Unsuspend());
+                }
+                else activateClass.RemoveUse();
             }
 
             #endregion

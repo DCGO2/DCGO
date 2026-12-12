@@ -152,12 +152,20 @@ namespace DCGO.CardEffects.BT25
 
                 string EffectDescription()
                     => "[Your Turn] [Once Per Turn] When any of your [Glowing Dawn] trait cards would be played, by trashing the bottom face-down card from under any of your Tamers, reduce the cost by 1.";
-                
+
                 bool CanNoSelect(Hashtable hashtable)
                 {
                     CardSource cardSource = CardEffectCommons.GetCardFromHashtable(hashtable);
 
+                    if (cardSource == null)
+                        return false;
+
+                    // Free plays do not need to pass the memory/cost check.
+                    if (!CardEffectCommons.GetPayCostFromHashtable(hashtable))
+                        return true;
+
                     SelectCardEffect.Root root = SelectCardEffect.Root.None;
+
                     if (CardEffectCommons.IsExistOnHand(cardSource))
                         root = SelectCardEffect.Root.Hand;
                     else if (CardEffectCommons.IsExistInAnyTrash(cardSource))
@@ -166,9 +174,9 @@ namespace DCGO.CardEffects.BT25
                         root = SelectCardEffect.Root.DigivolutionCards;
                     else if (CardEffectCommons.IsExistLinked(cardSource))
                         root = SelectCardEffect.Root.LinkedCards;
-                    
-                    return cardSource != null
-                        && cardSource.PayingCost(root, null, checkAvailability: false) <= cardSource.Owner.MaxMemoryCost;
+
+                    return cardSource.PayingCost(root, null, checkAvailability: true)
+                        <= cardSource.Owner.MaxMemoryCost;
                 }
 
                 bool CanUseCondition(Hashtable hashtable)
