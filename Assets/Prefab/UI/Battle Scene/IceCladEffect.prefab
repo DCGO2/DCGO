@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 4019801428023178901}
   - component: {fileID: 241591526116653985}
   - component: {fileID: 8681531168276149853}
+  - component: {fileID: 901093108790383942}
   m_Layer: 0
   m_Name: IceCladImage
   m_TagString: Untagged
@@ -98,7 +99,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: b89b0cf699035f44a8091d35c0f80433, type: 3}
+  m_Sprite: {fileID: 21300000, guid: eace867c248f22d4e89a1035f77fa1fb, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -108,3 +109,26 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &901093108790383942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7014153499265851387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4cddcb51209a1541bba53bb007030bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _spriteFolder: {fileID: 102900000, guid: a96ca890adb3a3b4d9faaa137b077281, type: 3}
+  _pics:
+  - {fileID: 21300000, guid: eace867c248f22d4e89a1035f77fa1fb, type: 3}
+  - {fileID: 21300000, guid: 0067f42071ca6174aa68188aaf782363, type: 3}
+  - {fileID: 21300000, guid: 0d641e83daa994246aa59dafa69509a0, type: 3}
+  - {fileID: 21300000, guid: 619f3c20e2d7e3640a73c5dcec8f50e2, type: 3}
+  - {fileID: 21300000, guid: 4c292b05692895e4cb490ea1887335d6, type: 3}
+  - {fileID: 21300000, guid: 53822b6fde7b3e74f9d2b4d956cf253f, type: 3}
+  _minDelay: 5
+  _maxDelay: 15
+  _imageDelay: 0.075
