@@ -390,7 +390,7 @@ public class PlayCardClass
 
                     foreach (Permanent permanent in targetPermanents)
                     {
-                        permanent.ShowingPermanentCard.SetPermanentIndexText(targetPermanents);
+                        permanent.ShowingPermanentCard.SetPermanentIndexText(targetPermanents, permanent.ShowingPermanentCard.GetPermanentIndexText1());
                     }
                 }
             }

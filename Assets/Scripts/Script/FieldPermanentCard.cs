@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
-using DG.Tweening;
 using UnityEngine.EventSystems;
 using TMPro;
-using System;
-using System.Diagnostics;
 
 public class FieldPermanentCard : MonoBehaviour
 {
+    private static readonly int TapHash = Animator.StringToHash("Tap");
+    private static WaitForSeconds _waitForSeconds0_1 = new WaitForSeconds(0.1f);
     [Header("選択状態アウトライン")]
     public Image Outline_Select;
 
@@ -19,6 +18,8 @@ public class FieldPermanentCard : MonoBehaviour
 
     [Header("ブロッカーエフェクト")]
     public GameObject BlockerEffect;
+
+    public GameObject IceCladEffect;
 
     [Header("エナジー個数Text")]
     public Text EnergyCountText;
@@ -115,7 +116,12 @@ public class FieldPermanentCard : MonoBehaviour
 
         if (BlockerEffect != null)
         {
-            BlockerEffect.gameObject.SetActive(false);
+            BlockerEffect.SetActive(false);
+        }
+
+        if (IceCladEffect != null)
+        {
+            IceCladEffect.SetActive(false);
         }
 
         if (EvoRootCountText != null)
@@ -136,7 +142,7 @@ public class FieldPermanentCard : MonoBehaviour
 
         if (SummonSicknessObject != null)
         {
-            SummonSicknessObject.gameObject.SetActive(false);
+            SummonSicknessObject.SetActive(false);
         }
 
         if (WillEvolutionObject != null)
@@ -184,7 +190,7 @@ public class FieldPermanentCard : MonoBehaviour
             addDigivolutionCardsEffect.Play();
         }
 
-        yield return new WaitForSeconds(0.1f);
+        yield return _waitForSeconds0_1;
     }
 
     public void OffPermanentIndexText()
@@ -195,7 +201,12 @@ public class FieldPermanentCard : MonoBehaviour
         }
     }
 
-    public void SetPermanentIndexText(List<Permanent> permanents)
+    public TextMeshProUGUI GetPermanentIndexText1()
+    {
+        return permanentIndexText;
+    }
+
+    public void SetPermanentIndexText(List<Permanent> permanents, TextMeshProUGUI permanentIndexText1)
     {
         if (permanentIndexText != null)
         {
@@ -207,7 +218,7 @@ public class FieldPermanentCard : MonoBehaviour
 
                     permanentIndexText.transform.parent.parent.gameObject.SetActive(true);
                     permanentIndexText.transform.parent.gameObject.SetActive(true);
-                    permanentIndexText.text = $"{index}";
+                    permanentIndexText1.SetText("{0}", index);
                 }
             }
         }
@@ -394,14 +405,14 @@ public class FieldPermanentCard : MonoBehaviour
 
                         if (turnSuspendedCards)
                         {
-                            if (anim.GetInteger("Tap") != 1)
-                                anim.SetInteger("Tap", 1);
+                            if (anim.GetInteger(TapHash) != 1)
+                                anim.SetInteger(TapHash, 1);
                         }
 
                         else
                         {
-                            if (anim.GetInteger("Tap") != -1)
-                                anim.SetInteger("Tap", -1);
+                            if (anim.GetInteger(TapHash) != -1)
+                                anim.SetInteger(TapHash, -1);
                         }
                     }
                 }
@@ -423,8 +434,8 @@ public class FieldPermanentCard : MonoBehaviour
 
                         if (anim != null)
                         {
-                            if (anim.GetInteger("Tap") != -1)
-                                anim.SetInteger("Tap", -1);
+                            if (anim.GetInteger(TapHash) != -1)
+                                anim.SetInteger(TapHash, -1);
                         }
                     }
                 }
@@ -467,7 +478,7 @@ public class FieldPermanentCard : MonoBehaviour
 
                     for (int i = 0; i < DPBackground_color.Count; i++)
                     {
-                        CardColor cardColor = CardColor.None;
+                        CardColor cardColor;
 
                         if (i < ThisPermanent.TopCard.CardColors.Count)
                         {
@@ -503,8 +514,9 @@ public class FieldPermanentCard : MonoBehaviour
             {
                 LevelText.transform.parent.gameObject.SetActive(true);
 
-                if(LevelText.text != ThisPermanent.Level.ToString())
-                    LevelText.text = ThisPermanent.Level.ToString();
+                int level = ThisPermanent.Level;
+                if (!int.TryParse(LevelText.text, out int displayedLevel) || displayedLevel != level)
+                    LevelText.SetText("{0}", level);
 
                 foreach (TextCardColorMaterial textCardColorMaterial in textCardColorMaterials)
                 {
@@ -602,6 +614,25 @@ public class FieldPermanentCard : MonoBehaviour
                 }
 
                 BlockerEffect.SetActive(isActive);
+            }
+
+            //Blocker
+            if (IceCladEffect != null)
+            {
+                bool isActive = false;
+
+                if (ThisPermanent.IsDigimon)
+                {
+                    if (ThisPermanent.HasIceclad)
+                    {
+                        //if (thisPermanent.TopCard.Owner.GetBattleAreaPermanents().Contains(thisPermanent))
+                        {
+                            isActive = true;
+                        }
+                    }
+                }
+
+                IceCladEffect.SetActive(isActive);
             }
         }
     }

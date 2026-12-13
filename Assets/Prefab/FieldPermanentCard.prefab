@@ -15527,6 +15527,7 @@ Transform:
   - {fileID: 9172091816141783860}
   - {fileID: 7787591342068329364}
   - {fileID: 8024565729285755522}
+  - {fileID: 8356858242132151694}
   m_Father: {fileID: 2133007089376227692}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -18227,6 +18228,7 @@ MonoBehaviour:
   Outline_Select: {fileID: 8871379486435959175}
   CardImage: {fileID: 6900235140814109737}
   BlockerEffect: {fileID: 8020487100310107522}
+  IceCladEffect: {fileID: 8352775213508389518}
   EnergyCountText: {fileID: 3635879797233268822}
   Collider: {fileID: 4847977413387911544}
   anim: {fileID: 6192909825180319994}
@@ -18487,6 +18489,77 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 1}
   m_EffectDistance: {x: 5, y: 5}
   m_UseGraphicAlpha: 1
+--- !u!1001 &4986719819439061201
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    m_TransformParent: {fileID: 1328592280217377389}
+    m_Modifications:
+    - target: {fileID: 3937488878384288803, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300002, guid: c8680fab33c72bb4ba3e31987e0b0182, type: 3}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_RootOrder
+      value: 19
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 180
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3953992849011921503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+      propertyPath: m_Name
+      value: IceCladEffect
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+--- !u!1 &8352775213508389518 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3953992849011921503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+  m_PrefabInstance: {fileID: 4986719819439061201}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8356858242132151694 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3949064280334513503, guid: 8427be395917cf649bc1db0d8d3be32c, type: 3}
+  m_PrefabInstance: {fileID: 4986719819439061201}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5606136466183881644
 PrefabInstance:
   m_ObjectHideFlags: 0
