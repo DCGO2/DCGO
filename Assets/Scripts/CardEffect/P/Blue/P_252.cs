@@ -37,12 +37,12 @@ namespace DCGO.CardEffects.P
                         && CardEffectCommons.IsOwnerTurn(card);
 
                 bool CanActivateCondition(Hashtable hashtable)
-                    => CardEffectCommons.IsExistOnBattleAreaDigimonActivate(card, activateClass)
-                        && CardEffectCommons.HasMatchConditionPermanent(RequiredTamerCondition);
+                    => CardEffectCommons.IsExistOnBattleAreaDigimonActivate(card, activateClass);
 
                 IEnumerator ActivateCoroutine(Hashtable _hashtable)
                 {
-                    if (CardEffectCommons.HasMatchConditionPermanent(OpponentDigimonCondition))
+                    if (CardEffectCommons.HasMatchConditionPermanent(RequiredTamerCondition)
+                    && CardEffectCommons.HasMatchConditionPermanent(OpponentDigimonCondition))
                     {
                         SelectPermanentEffect selectPermanentEffect = GManager.instance.GetComponent<SelectPermanentEffect>();
 
