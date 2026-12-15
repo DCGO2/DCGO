@@ -105,7 +105,7 @@ namespace DCGO.CardEffects.EX14
                     => cardSource.IsDigimon
                         && (cardSource.EqualsTraits("Evil") || cardSource.EqualsTraits("Wrath"))
                         && cardSource.HasPlayCost
-                        && cardSource.GetCostItself <= 4
+                        && cardSource.BasePlayCostFromEntity <= 4
                         && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass, SelectCardEffect.Root.Trash);
 
                 bool CanUseCondition(Hashtable hashtable)
