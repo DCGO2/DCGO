@@ -94,7 +94,8 @@ namespace DCGO.CardEffects.EX14
             {
                 ActivateClass activateClass = new ActivateClass();
                 activateClass.SetUpICardEffect("May play 1 cost 4 or lower [Evil]/[Wrath] Digimon from trash", CanUseCondition, card);
-                activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, 1, true, EffectDescription());
+                activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, 1, false, EffectDescription());
+                activateClass.SetIsSkippable(true);
                 activateClass.SetHashString("EX14_047_AT");
                 cardEffects.Add(activateClass);
 
@@ -105,15 +106,15 @@ namespace DCGO.CardEffects.EX14
                     => cardSource.IsDigimon
                         && (cardSource.EqualsTraits("Evil") || cardSource.EqualsTraits("Wrath"))
                         && cardSource.HasPlayCost
-                        && cardSource.BasePlayCostFromEntity <= 4
+                        && cardSource.GetCostItself <= 4
                         && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass, SelectCardEffect.Root.Trash);
 
                 bool CanUseCondition(Hashtable hashtable)
-                    => CardEffectCommons.IsExistOnBattleAreaDigimon(card)
+                    => CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
                         && CardEffectCommons.CanTriggerWhenDiscardLibrary(hashtable, cardSource => cardSource.Owner == card.Owner.Enemy);
 
                 bool CanActivateCondition(Hashtable hashtable)
-                    => CardEffectCommons.IsExistOnBattleAreaDigimon(card)
+                    => CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass)
                         && CardEffectCommons.HasMatchConditionOwnersCardInTrash(card, CanSelectCardCondition);
 
                 IEnumerator ActivateCoroutine(Hashtable hashtable)
@@ -147,19 +148,16 @@ namespace DCGO.CardEffects.EX14
                 string EffectDescription()
                     => "[All Turns] [Once Per Turn] When your opponent's deck is trashed from, this Digimon with [Creepymon] in its name may unsuspend.";
 
-                bool IsCreepymon()
-                    => CardEffectCommons.IsExistOnBattleAreaDigimon(card)
-                        && card.PermanentOfThisCard().TopCard.ContainsCardName("Creepymon");
-
                 bool CanUseCondition(Hashtable hashtable)
-                    => IsCreepymon()
+                    => CardEffectCommons.IsExistOnBattleAreaDigimonTrigger(card, activateClass)
                         && CardEffectCommons.CanTriggerWhenDiscardLibrary(hashtable, cardSource => cardSource.Owner == card.Owner.Enemy);
 
                 bool CanActivateCondition(Hashtable hashtable)
-                    => IsCreepymon()
-                        && card.PermanentOfThisCard().IsSuspended;
+                    => CardEffectCommons.IsExistOnBattleAreaDigimonActivate(card,activateClass)
+                        && card.PermanentOfThisCard().TopCard.ContainsCardName("Creepymon")
+                        && CardEffectCommons.CanUnsuspend(card.PermanentOfThisCard());
 
-                IEnumerator ActivateCoroutine(Hashtable hashtable)
+                    IEnumerator ActivateCoroutine(Hashtable hashtable)
                 {
                     yield return ContinuousController.instance.StartCoroutine(new IUnsuspendPermanents(
                         new List<Permanent>() { card.PermanentOfThisCard() }, activateClass).Unsuspend());
