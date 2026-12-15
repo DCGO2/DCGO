@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 
@@ -51,7 +50,7 @@ namespace DCGO.CardEffects.EX14
                         canTargetCondition: _ => true,
                         canTargetCondition_ByPreSelecetedList: null,
                         canEndSelectCondition: null,
-                        maxCount: Math.Min(1, card.Owner.HandCards.Count),
+                        maxCount: 1,
                         canNoSelect: false,
                         canEndNotMax: false,
                         isShowOpponent: true,
