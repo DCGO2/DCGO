@@ -37,7 +37,8 @@ namespace DCGO.CardEffects.EX14
                     "If opponent's trash has 10+ cards, may play 1 cost 4 or lower [Evil]/[Wrath] card from trash",
                     ActivateCoroutine,
                     "[On Deletion] If your opponent has 10 or more cards in their trash, you may play 1 play cost 4 or lower [Evil] or [Wrath] trait card from your trash without paying the cost.",
-                    optional: true,
+                    optional: false,
+                    isSkippable: true,
                     additionalActivateCondition: AdditionalActivateCondition,
                     isInherited: true));
             }
