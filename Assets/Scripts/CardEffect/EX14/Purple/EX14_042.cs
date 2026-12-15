@@ -16,13 +16,14 @@ namespace DCGO.CardEffects.EX14
             string SharedEffectDescription(string tag)
                 => $"[{tag}] If your opponent's trash has 10 or fewer cards, trash the top 2 cards of both players' decks.";
 
-            bool SharedActivateCondition(Hashtable hashtable, ActivateClass activateClass)
-                => card.Owner.Enemy.TrashCards.Count <= 10;
 
             IEnumerator SharedActivateCoroutine(Hashtable hashtable, ActivateClass activateClass)
             {
-                yield return ContinuousController.instance.StartCoroutine(new IAddTrashCardsFromLibraryTop(2, card.Owner, activateClass).AddTrashCardsFromLibraryTop());
-                yield return ContinuousController.instance.StartCoroutine(new IAddTrashCardsFromLibraryTop(2, card.Owner.Enemy, activateClass).AddTrashCardsFromLibraryTop());
+                if (card.Owner.Enemy.TrashCards.Count <= 10)
+                {
+                    yield return ContinuousController.instance.StartCoroutine(new IAddTrashCardsFromLibraryTop(2, card.Owner, activateClass).AddTrashCardsFromLibraryTop());
+                    yield return ContinuousController.instance.StartCoroutine(new IAddTrashCardsFromLibraryTop(2, card.Owner.Enemy, activateClass).AddTrashCardsFromLibraryTop());
+                }
             }
 
             CardEffectFactory.ActivateClassesForSharedEffects(
@@ -31,7 +32,6 @@ namespace DCGO.CardEffects.EX14
                 SharedActivateCoroutine,
                 SharedEffectDescription,
                 optional: false,
-                additionalActivateCondition: SharedActivateCondition,
                 whenMoving: true,
                 onPlay: true,
                 whenDigivolving: true);
