@@ -16,7 +16,7 @@ namespace DCGO.CardEffects.EX14
                 bool CanSelectCardCondition(CardSource cardSource, ActivateClass activateClass)
                     => (cardSource.EqualsTraits("Evil") || cardSource.EqualsTraits("Wrath"))
                         && cardSource.HasPlayCost
-                        && cardSource.BasePlayCostFromEntity <= 4
+                        && cardSource.GetCostItself <= 4
                         && CardEffectCommons.CanPlayAsNewPermanent(cardSource, false, activateClass, SelectCardEffect.Root.Trash);
 
                 bool AdditionalActivateCondition(Hashtable hashtable, ActivateClass activateClass)
