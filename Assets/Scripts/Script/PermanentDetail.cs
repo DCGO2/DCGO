@@ -154,7 +154,8 @@ public class PermanentDetail : MonoBehaviour
         #region Alliance
         if (permanent.HasAlliance)
         {
-            for (int i = 0; i < permanent.AllianceCount; i++)
+            int max = permanent.AllianceCount;
+            for (int i = 0; i < max; i++)
             {
                 effectString += $"- Alliance\n";
             }
@@ -171,7 +172,8 @@ public class PermanentDetail : MonoBehaviour
         #region Retaliation
         if (permanent.HasRetaliation)
         {
-            for (int i = 0; i < permanent.RetaliationCount; i++)
+            int max = permanent.RetaliationCount;
+            for (int i = 0; i < max; i++)
             {
                 effectString += $"- Retaliation\n";
             }
