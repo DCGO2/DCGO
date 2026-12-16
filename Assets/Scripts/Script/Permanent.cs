@@ -3278,17 +3278,9 @@ public class Permanent
             {
                 if (cardEffect is ActivateICardEffect)
                 {
-                    Hashtable hashtable = new Hashtable()
+                    if (cardEffect.EffectName == "Decoy")
                     {
-                        {"Permanents", new List<Permanent>() { this }}
-                    };
-
-                    if (cardEffect.CanTrigger(hashtable))
-                    {
-                        if (cardEffect.EffectName == "Decoy")
-                        {
-                            return true;
-                        }
+                        return true;
                     }
                 }
             }
@@ -3312,9 +3304,9 @@ public class Permanent
                         {"Permanents", new List<Permanent>() { this }}
                     };
 
-                    if (cardEffect.CanTrigger(hashtable))
+                    if (cardEffect.EffectName == "Armor Purge")
                     {
-                        if (cardEffect.EffectName == "Armor Purge")
+                        if (cardEffect.CanTrigger(hashtable))
                         {
                             return true;
                         }
