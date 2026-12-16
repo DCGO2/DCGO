@@ -14,6 +14,14 @@ public class PermanentEffectRecord
 {
     public PermanentEffects PermanentEffects { get; set; } = PermanentEffects.None;
 
+    #region Hashtables for checks for the related Permanent
+    private Hashtable OnPlayHashtable { get; set; }
+    private Hashtable WhenDigivolvingHashtable { get; set; }
+    private Hashtable WhenAttackingHashtable { get; set; }
+    private Hashtable OnDeletionHashtable { get; set; }
+    private Hashtable PierceHashtable { get; set; }
+    #endregion
+
     /// <summary>
     /// Function to get a record of all active effects for the permanent in one go to then display without checking each HasX method individually
     /// </summary>
@@ -81,6 +89,10 @@ public class PermanentEffectRecord
                     foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.None))
                     {
                         result = NoneEffects(thisPermanent, checkEffects, result, cardEffect, needToCheckCollision);
+                        if (permanent == thisPermanent)//Unblockable and any future effects which can only be for themselves with no CanTrigger to check who it applies to
+                        {
+                            result = SelfNoneEffects(thisPermanent, checkEffects, result, cardEffect);
+                        }
                         if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_NONE;
                     }
                 }
@@ -94,6 +106,8 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.OnDetermineDoSecurityCheckTiming;
         if (currentToCheck != 0)
         {
+            result.PierceHashtable = CardEffectCommons.PierceCheckHashtableOfPermanent(thisPermanent);
+
             foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
             {
                 //Player Effects
@@ -135,12 +149,17 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.OnAllyAttackTiming;
         if (currentToCheck != 0)
         {
+            result.WhenAttackingHashtable = new Hashtable()
+            {
+                {"AttackingPermanent", thisPermanent}
+            };
+
             foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
             {
                 //Player Effects
                 foreach (ICardEffect cardEffect in player.EffectList(EffectTiming.OnAllyAttack))
                 {
-                    result = OnAllyEffects(thisPermanent, checkEffects, result, cardEffect);
+                    result = OnAllyAttackEffects(thisPermanent, checkEffects, result, cardEffect);
                     if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_ON_ATTACK;
                 }
                 
@@ -152,7 +171,7 @@ public class PermanentEffectRecord
 
                     foreach (ICardEffect cardEffect in cardSource.EffectList(EffectTiming.OnAllyAttack))
                     {
-                        result = OnAllyEffects(thisPermanent, checkEffects, result, cardEffect);
+                        result = OnAllyAttackEffects(thisPermanent, checkEffects, result, cardEffect);
                         if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_ON_ATTACK;
                     }
                 }
@@ -162,7 +181,11 @@ public class PermanentEffectRecord
                 {
                     foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.OnAllyAttack))
                     {
-                        result = OnAllyEffects(thisPermanent, checkEffects, result, cardEffect);
+                        if (permanent == thisPermanent)//Raid and any future effects which can only be for themselves with no CanTrigger to check who it applies to
+                        {
+                            result = SelfOnAllyAttackEffects(thisPermanent, checkEffects, result, cardEffect);
+                        }
+                        result = OnAllyAttackEffects(thisPermanent, checkEffects, result, cardEffect);
                         if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_ON_ATTACK;
                     }
                 }
@@ -176,6 +199,8 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.OnDestroyedAnyoneTiming;
         if (currentToCheck != 0)
         {
+            result.OnDeletionHashtable = CardEffectCommons.OnDeletionCheckHashtableOfPermanent(thisPermanent);
+            
             foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
             {
                 //Player Effects
@@ -217,37 +242,12 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.WhenRemoveFieldTiming;
         if(currentToCheck != 0)
         {
-            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            //The current only effect in this category is guard, it cannot ever be given by another permanent, security or player and must be granted via AddSkillEffect
+            //so only check the one Permanent
+            foreach (ICardEffect cardEffect in thisPermanent.EffectList(EffectTiming.WhenRemoveField))
             {
-                //Player Effects
-                foreach (ICardEffect cardEffect in player.EffectList(EffectTiming.WhenRemoveField))
-                {
-                    result = WhenRemoveFieldsEffects(thisPermanent, checkEffects, result, cardEffect);
-                    if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_REMOVE_FIELD;
-                }
-                
-                //Security Effects
-                foreach (CardSource cardSource in player.SecurityCards)
-                {
-                    if (cardSource.IsFlipped)
-                        continue;
-
-                    foreach (ICardEffect cardEffect in cardSource.EffectList(EffectTiming.WhenRemoveField))
-                    {
-                        result = WhenRemoveFieldsEffects(thisPermanent, checkEffects, result, cardEffect);
-                        if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_REMOVE_FIELD;
-                    }
-                }
-
-                //Permanent Effects
-                foreach (Permanent permanent in player.GetFieldPermanents())
-                {
-                    foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.WhenRemoveField))
-                    {
-                        result = WhenRemoveFieldsEffects(thisPermanent, checkEffects, result, cardEffect);
-                        if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_REMOVE_FIELD;
-                    }
-                }
+                result = WhenRemoveFieldsEffects(thisPermanent, checkEffects, result, cardEffect);
+                if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_REMOVE_FIELD;
             }
         }
         #endregion
@@ -258,37 +258,12 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.OnEndTurnTiming;
         if(currentToCheck != 0)
         {
-            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            //All current effects in this category cannot ever be given by another permanent, security or player and must be granted via AddSkillEffect
+            //so only check the one Permanent
+            foreach (ICardEffect cardEffect in thisPermanent.EffectList(EffectTiming.OnEndTurn))
             {
-                //Player Effects
-                foreach (ICardEffect cardEffect in player.EffectList(EffectTiming.OnEndTurn))
-                {
-                    result = OnEndTurnEffects(thisPermanent, checkEffects, result, cardEffect);
-                    if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_TURN_END;
-                }
-                
-                //Security Effects
-                foreach (CardSource cardSource in player.SecurityCards)
-                {
-                    if (cardSource.IsFlipped)
-                        continue;
-
-                    foreach (ICardEffect cardEffect in cardSource.EffectList(EffectTiming.OnEndTurn))
-                    {
-                        result = OnEndTurnEffects(thisPermanent, checkEffects, result, cardEffect);
-                        if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_TURN_END;
-                    }
-                }
-
-                //Permanent Effects
-                foreach (Permanent permanent in player.GetFieldPermanents())
-                {
-                    foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.OnEndTurn))
-                    {
-                        result = OnEndTurnEffects(thisPermanent, checkEffects, result, cardEffect);
-                        if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_TURN_END;
-                    }
-                }
+                result = OnEndTurnEffects(thisPermanent, checkEffects, result, cardEffect);
+                if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_TURN_END;
             }
         }
         #endregion
@@ -299,6 +274,9 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.OnEnterFieldAnyoneTiming;
         if(currentToCheck != 0)
         {
+            result.WhenDigivolvingHashtable = CardEffectCommons.WhenDigivolutionCheckHashtableOfPermanent(thisPermanent);
+            result.OnPlayHashtable = CardEffectCommons.OnPlayCheckHashtableOfPermanent(thisPermanent);
+
             foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
             {
                 //Player Effects
@@ -340,37 +318,12 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.WhenPermanentWouldBeDeletedTiming;
         if(currentToCheck != 0)
         {
-            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            //All current effects in this category cannot ever be given by another permanent, security or player and must be granted via AddSkillEffect
+            //so only check the one Permanent
+            foreach (ICardEffect cardEffect in thisPermanent.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
             {
-                //Player Effects
-                foreach (ICardEffect cardEffect in player.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
-                {
-                    result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
-                    if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_WOULD_DELETE;
-                }
-                
-                //Security Effects
-                foreach (CardSource cardSource in player.SecurityCards)
-                {
-                    if (cardSource.IsFlipped)
-                        continue;
-
-                    foreach (ICardEffect cardEffect in cardSource.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
-                    {
-                        result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
-                        if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_WOULD_DELETE;
-                    }
-                }
-
-                //Permanent Effects
-                foreach (Permanent permanent in player.GetFieldPermanents())
-                {
-                    foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
-                    {
-                        result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
-                        if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_WOULD_DELETE;
-                    }
-                }
+                result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
+                if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_WHEN_WOULD_DELETE;
             }
         }
         #endregion
@@ -386,7 +339,7 @@ public class PermanentEffectRecord
                 //Player Effects
                 foreach (ICardEffect cardEffect in player.EffectList(EffectTiming.OnDeclaration))
                 {
-                    result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
+                    result = OnDeclarationEffects(thisPermanent, checkEffects, result, cardEffect);
                     if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_ON_DECLARATION;
                 }
                 
@@ -398,7 +351,7 @@ public class PermanentEffectRecord
 
                     foreach (ICardEffect cardEffect in cardSource.EffectList(EffectTiming.OnDeclaration))
                     {
-                        result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
+                        result = OnDeclarationEffects(thisPermanent, checkEffects, result, cardEffect);
                         if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_ON_DECLARATION;
                     }
                 }
@@ -408,7 +361,7 @@ public class PermanentEffectRecord
                 {
                     foreach (ICardEffect cardEffect in permanent.EffectList(EffectTiming.OnDeclaration))
                     {
-                        result = WhenPermanentWouldBeDeletedEffects(thisPermanent, checkEffects, result, cardEffect);
+                        result = OnDeclarationEffects(thisPermanent, checkEffects, result, cardEffect);
                         if (result.PermanentEffects.CheckFlags(currentToCheck)) goto AFTER_ON_DECLARATION;
                     }
                 }
@@ -530,14 +483,11 @@ public class PermanentEffectRecord
 
         if (checkEffects.CheckFlags(PermanentEffects.Jamming) && cardEffect is ICanNotBeDestroyedByBattleEffect)
         {
-            if (cardEffect.CanTrigger(null))
+            if (cardEffect.EffectName == "Jamming" && cardEffect.CanTrigger(null))
             {
-                if (cardEffect.EffectName == "Jamming")
+                if (((ICanNotBeDestroyedByBattleEffect)cardEffect).PermanentCondition(thisPermanent))
                 {
-                    if (((ICanNotBeDestroyedByBattleEffect)cardEffect).PermanentCondition(thisPermanent))
-                    {
-                        result.PermanentEffects |= PermanentEffects.Jamming;
-                    }
+                    result.PermanentEffects |= PermanentEffects.Jamming;
                 }
             }
         }
@@ -586,12 +536,15 @@ public class PermanentEffectRecord
             }
         }
 
-        if (checkEffects.CheckFlags(PermanentEffects.Unblockable) && cardEffect is CannotBlockClass)
+        return result;
+    }
+
+    //Method for effects that can only come from the permanent itself, to be called separately when ThisPermanent = current Permanent
+    private static PermanentEffectRecord SelfNoneEffects(Permanent thisPermanent, PermanentEffects checkEffects, PermanentEffectRecord result, ICardEffect cardEffect)
+    {
+        if (cardEffect is CannotBlockClass cannotBlockClass && cardEffect.EffectName == "Unblockable")//No CanTrigger check, so faster to just assign than to CheckFlags
         {
-            if (cardEffect.EffectName == "Unblockable")
-            {
-                result.PermanentEffects |= PermanentEffects.Unblockable;
-            }
+            result.PermanentEffects |= PermanentEffects.Unblockable;
         }
 
         return result;
@@ -599,18 +552,27 @@ public class PermanentEffectRecord
 
     private static PermanentEffectRecord OnDetermineDoSecurityCheckEffects(Permanent thisPermanent, PermanentEffects checkEffects, PermanentEffectRecord result, ICardEffect cardEffect)
     {
-        if (checkEffects.CheckFlags(PermanentEffects.Piercing) && cardEffect is ActivateICardEffect)
+        if (checkEffects.CheckFlags(PermanentEffects.Piercing) && cardEffect is ActivateICardEffect
+            && (cardEffect.EffectName == "Pierce" || cardEffect.EffectName == "Piercing"))
         {
-            if (cardEffect.CanTrigger(CardEffectCommons.PierceCheckHashtableOfPermanent(thisPermanent)))
+            if (cardEffect.CanTrigger(result.PierceHashtable))
             {
-                if (cardEffect.EffectName == "Pierce")
-                {
-                    result.PermanentEffects |= PermanentEffects.Piercing;
-                }
+                result.PermanentEffects |= PermanentEffects.Piercing;
+            }
+        }
 
-                if (cardEffect.EffectName == "Piercing")
+        return result;
+    }
+
+    private static PermanentEffectRecord OnAllyAttackEffects(Permanent thisPermanent, PermanentEffects checkEffects, PermanentEffectRecord result, ICardEffect cardEffect)
+    {
+        if (cardEffect is ActivateICardEffect)
+        {
+            if (checkEffects.CheckFlags(PermanentEffects.Alliance) && cardEffect.EffectName == "Alliance")
+            {
+                if (cardEffect.CanTrigger(result.WhenAttackingHashtable))
                 {
-                    result.PermanentEffects |= PermanentEffects.Piercing;
+                    result.PermanentEffects |= PermanentEffects.Alliance;
                 }
             }
         }
@@ -618,25 +580,16 @@ public class PermanentEffectRecord
         return result;
     }
 
-    private static PermanentEffectRecord OnAllyEffects(Permanent thisPermanent, PermanentEffects checkEffects, PermanentEffectRecord result, ICardEffect cardEffect)
+    private static PermanentEffectRecord SelfOnAllyAttackEffects(Permanent thisPermanent, PermanentEffects checkEffects, PermanentEffectRecord result, ICardEffect cardEffect)
     {
         if (cardEffect is ActivateICardEffect)
         {
-            if (cardEffect.EffectName == "Raid")//No CanTrigger check, so faster to just assign than to CheckFlags
+            if (checkEffects.CheckFlags(PermanentEffects.Raid) && cardEffect.EffectName == "Raid")
             {
-                result.PermanentEffects |= PermanentEffects.Raid;
-            }
-        }
-
-        if (checkEffects.CheckFlags(PermanentEffects.Alliance) && cardEffect.EffectName == "Alliance")
-        {
-            Hashtable hashtable = new Hashtable(){
-                {"AttackingPermanent", thisPermanent}
-            };
-
-            if (cardEffect.CanTrigger(hashtable))
-            {
-                result.PermanentEffects |= PermanentEffects.Alliance;
+                if (cardEffect.CanTrigger(result.WhenAttackingHashtable))
+                {
+                    result.PermanentEffects |= PermanentEffects.Raid;
+                }
             }
         }
 
@@ -645,12 +598,11 @@ public class PermanentEffectRecord
 
     private static PermanentEffectRecord OnDestroyedAnyoneEffects(Permanent thisPermanent, PermanentEffects checkEffects, PermanentEffectRecord result, ICardEffect cardEffect)
     {
-        Hashtable OnDeletionCheckHashtable = CardEffectCommons.OnDeletionCheckHashtableOfPermanent(thisPermanent);
         if (cardEffect is ActivateICardEffect)
         {
             if (checkEffects.CheckFlags(PermanentEffects.Retaliation) && cardEffect.EffectName == "Retaliation")
             {
-                if (cardEffect.CanTrigger(OnDeletionCheckHashtable))
+                if (cardEffect.CanTrigger(result.OnDeletionHashtable))
                 {
                     result.PermanentEffects |= PermanentEffects.Retaliation;
                 }
@@ -658,7 +610,7 @@ public class PermanentEffectRecord
 
             if (checkEffects.CheckFlags(PermanentEffects.Ascension) && cardEffect.EffectName == "Ascension")
             {
-                if (cardEffect.CanTrigger(OnDeletionCheckHashtable))
+                if (cardEffect.CanTrigger(result.OnDeletionHashtable))
                 {
                     result.PermanentEffects |= PermanentEffects.Ascension;
                 }
@@ -666,7 +618,7 @@ public class PermanentEffectRecord
 
             if (checkEffects.CheckFlags(PermanentEffects.Fortitude) && cardEffect.EffectName == "Fortitude")
             {
-                if (cardEffect.CanTrigger(OnDeletionCheckHashtable))
+                if (cardEffect.CanTrigger(result.OnDeletionHashtable))
                 {
                     result.PermanentEffects |= PermanentEffects.Fortitude;
                 }
@@ -718,7 +670,7 @@ public class PermanentEffectRecord
         if (cardEffect is ActivateICardEffect)
         {
             if (checkEffects.CheckFlags(PermanentEffects.Blitz) &&
-                (cardEffect.CanTrigger(CardEffectCommons.WhenDigivolutionCheckHashtableOfPermanent(thisPermanent)) || cardEffect.CanTrigger(CardEffectCommons.OnPlayCheckHashtableOfPermanent(thisPermanent))))
+                (cardEffect.CanTrigger(result.WhenDigivolvingHashtable) || cardEffect.CanTrigger(result.OnPlayHashtable)))
             {
                 if (!string.IsNullOrEmpty(cardEffect.EffectDiscription))
                 {
