@@ -107,3 +107,6 @@ crashlytics-build.properties
 # .NET test project build output
 tests/**/[Bb]in/
 tests/**/[Oo]bj/
+
+# DCGO local configuration backups
+/ProjectSettings/InputManager.asset.dcgo_backup
