@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 using UnityEditor;
-using UnityEditorInternal;
 using System;
 using System.IO;
 
@@ -43,10 +42,10 @@ public static class JoystickInputUtility
             bool isJoystickAxis = type.intValue == 2;
 
             bool hasJoystickBinding =
-                IsJoystickButton(positive.stringValue) ||
-                IsJoystickButton(negative.stringValue) ||
-                IsJoystickButton(altPositive.stringValue) ||
-                IsJoystickButton(altNegative.stringValue);
+                IsJoystickBinding(positive.stringValue) ||
+                IsJoystickBinding(negative.stringValue) ||
+                IsJoystickBinding(altPositive.stringValue) ||
+                IsJoystickBinding(altNegative.stringValue);
 
             if (!isJoystickAxis && !hasJoystickBinding)
                 continue;
@@ -61,10 +60,10 @@ public static class JoystickInputUtility
             }
             else
             {
-                ClearJoystickButton(positive);
-                ClearJoystickButton(negative);
-                ClearJoystickButton(altPositive);
-                ClearJoystickButton(altNegative);
+                ClearJoystickBinding(positive);
+                ClearJoystickBinding(negative);
+                ClearJoystickBinding(altPositive);
+                ClearJoystickBinding(altNegative);
             }
 
             changed++;
@@ -79,6 +78,26 @@ public static class JoystickInputUtility
         Debug.Log("Joystick input disabled. Entries changed: " + changed);
     }
 
+    [MenuItem("Window/DCGO/Joystick Inputs/Refresh Backup")]
+    static void RefreshBackup()
+    {
+        if (File.Exists(BackupPath))
+        {
+            if (!EditorUtility.DisplayDialog(
+                "Refresh Input Manager Backup",
+                "This will replace the existing backup with the current Input Manager configuration. Continue?",
+                "Refresh",
+                "Cancel"))
+            {
+                return;
+            }
+        }
+
+        File.Copy(InputManagerPath, BackupPath, true);
+
+        Debug.Log("Input Manager backup refreshed.");
+    }
+
     [MenuItem("Window/DCGO/Joystick Inputs/Restore Original Inputs")]
     static void RestoreJoystickInputs()
     {
@@ -90,7 +109,7 @@ public static class JoystickInputUtility
 
         if (!EditorUtility.DisplayDialog(
             "Restore Input Manager",
-            "This will replace the current Input Manager with the original backup. Continue?",
+            "This will replace the current Input Manager with the saved backup. Continue?",
             "Restore",
             "Cancel"))
         {
@@ -98,20 +117,21 @@ public static class JoystickInputUtility
         }
 
         File.Copy(BackupPath, InputManagerPath, true);
+
         AssetDatabase.Refresh();
 
         Debug.Log("Original Input Manager configuration restored.");
     }
 
-    static bool IsJoystickButton(string value)
+    static bool IsJoystickBinding(string value)
     {
         return !string.IsNullOrEmpty(value) &&
                value.IndexOf("joystick", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    static void ClearJoystickButton(SerializedProperty property)
+    static void ClearJoystickBinding(SerializedProperty property)
     {
-        if (IsJoystickButton(property.stringValue))
+        if (IsJoystickBinding(property.stringValue))
             property.stringValue = "";
     }
 }
