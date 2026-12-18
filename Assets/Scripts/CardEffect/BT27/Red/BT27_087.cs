@@ -44,15 +44,15 @@ namespace DCGO.CardEffects.BT27
             if (timing == EffectTiming.OnEnterFieldAnyone)
             {
                 ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect("Activate 1 effect: reveal 3 and add 1 [X Antibody]/[Chronicle] card, or play 1 Lv.3 [Chronicle] Digimon to breeding area", CanUseCondition, card);
+                activateClass.SetUpICardEffect("Activate 1 effect: reveal 3 and add 1 [X Antibody] or 1 [Chronicle] trait card, or play 1 Lv.3 [Chronicle] Digimon to breeding area", CanUseCondition, card);
                 activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
                 cardEffects.Add(activateClass);
 
                 string EffectDescription()
-                    => "[On Play] Activate 1 of the effects below: - Reveal the top 3 cards of your deck. Add 1 [X Antibody] or [Chronicle] trait card among them to the hand. Trash the rest. - You may play 1 level 3 [Chronicle] trait Digimon card from your hand to your breeding area without paying the cost.";
+                    => "[On Play] Activate 1 of the effects below: - Reveal the top 3 cards of your deck. Add 1 [X Antibody] or 1 [Chronicle] trait card among them to the hand. Trash the rest. - You may play 1 level 3 [Chronicle] trait Digimon card from your hand to your breeding area without paying the cost.";
 
                 bool CanSelectRevealCardCondition(CardSource cardSource)
-                    => cardSource.HasXAntibodyTraits || cardSource.HasChronicleTraits;
+                    => cardSource.EqualsCardName("X Antibody") || cardSource.HasChronicleTraits;
 
                 bool CanSelectBreedingCardCondition(CardSource cardSource)
                     => cardSource.IsDigimon
@@ -71,7 +71,7 @@ namespace DCGO.CardEffects.BT27
                 {
                     List<SelectionElement<int>> selectionElements = new List<SelectionElement<int>>()
                     {
-                        new(message: "Reveal 3, add 1 [X Antibody]/[Chronicle] card", value: 1, spriteIndex: 0),
+                        new(message: "Reveal 3, add 1 [X Antibody] or 1 [Chronicle] trait card", value: 1, spriteIndex: 0),
                         new(message: "Play 1 Lv.3 [Chronicle] Digimon to breeding area", value: 2, spriteIndex: 0),
                         new(message: "Don't Activate", value: 3, spriteIndex: 1),
                     };
@@ -96,7 +96,7 @@ namespace DCGO.CardEffects.BT27
                             {
                                 new SimplifiedSelectCardConditionClass(
                                     canTargetCondition: CanSelectRevealCardCondition,
-                                    message: "Select 1 card with the [X Antibody] or [Chronicle] trait.",
+                                    message: "Select 1 [X Antibody] card or 1 [Chronicle] trait card.",
                                     mode: SelectCardEffect.Mode.AddHand,
                                     maxCount: 1,
                                     selectCardCoroutine: null),
