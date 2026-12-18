@@ -605,6 +605,7 @@ public class ContinuousController : MonoBehaviour
         LoadTurnSuspendedCards();
         LoadCheckBeforeEndingSelection();
         LoadSuspendedCardsDirectionIsLeft();
+        LoadCheckBeforePlay();
 
         //Graphics
         LoadShowBackgroundParticle();
@@ -939,6 +940,22 @@ public class ContinuousController : MonoBehaviour
     public void LoadUseBanlist()
     {
         useBanlist = PlayerPrefsUtil.GetBool(_useBanlistKey, false);
+    }
+    #endregion
+
+    #region Check before play when could digivolve
+    public bool checkBeforePlay = true;
+    string _checkBeforePlayKey = "CheckBeforePlay";
+
+    public void SaveCheckBeforePlay()
+    {
+        PlayerPrefsUtil.SetBool(_checkBeforePlayKey, checkBeforePlay);
+        PlayerPrefs.Save();
+    }
+
+    public void LoadCheckBeforePlay()
+    {
+        checkBeforePlay = PlayerPrefsUtil.GetBool(_checkBeforePlayKey, true);
     }
     #endregion
 
