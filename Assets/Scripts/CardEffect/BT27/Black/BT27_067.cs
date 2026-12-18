@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -127,7 +126,7 @@ namespace DCGO.CardEffects.BT27
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
                         && ((timing == EffectTiming.OnAttackTargetChanged
-                            && CardEffectCommons.CanTriggerOnAttackTargetSwitch(hashtable, card))
+                            && CardEffectCommons.CanTriggerOnPermanentAttackTargetSwitch(hashtable, permanent => true))
                         || (timing == EffectTiming.OnDigivolutionCardDiscarded
                             && CardEffectCommons.CanTriggerOnTrashDigivolutionCard(hashtable, OwnTamerCondition, cardEffect => cardEffect != null, _ => true)));
 
