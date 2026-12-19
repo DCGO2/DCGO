@@ -18,6 +18,7 @@ public class GameplayOption : OffAnimation
     [SerializeField] Toggle _autoMaxCardCountToggle;
     [SerializeField] Toggle _autoHatchToggle;
     [SerializeField] Toggle _banlistToggle;
+    [SerializeField] Toggle _checkBeforePlayToggle;
 
     public void Close()
     {
@@ -122,6 +123,12 @@ public class GameplayOption : OffAnimation
                toggle: _banlistToggle,
                onToggleChanged: OnUseBanlistToggleChanged,
                value: ContinuousController.instance.useBanlist
+            );
+
+            OptionUtility.InitToggle(
+               toggle: _checkBeforePlayToggle,
+               onToggleChanged: OnCheckBeforePlayToggleChanged,
+               value: ContinuousController.instance.checkBeforePlay
            );
 
             if (ContinuousController.instance.BanList.Restrictions.Count == 0 || PhotonNetwork.InRoom)
@@ -379,6 +386,26 @@ public class GameplayOption : OffAnimation
     public void HandleUseBanlistToggle()
     {
         OnUseBanlistToggleChanged(!_banlistToggle.isOn);
+    }
+    #endregion
+
+    #region Check Before Play
+    public void OnCheckBeforePlayToggleChanged(bool value)
+    {
+        if (ContinuousController.instance == null) return;
+
+        OptionUtility.OnToggleChanged(
+            value: value,
+            toggle: _checkBeforePlayToggle,
+            onToggleChanged: OnCheckBeforePlayToggleChanged,
+            settingRef: ref ContinuousController.instance.checkBeforePlay,
+            saveAction: ContinuousController.instance.SaveCheckBeforePlay
+        );
+    }
+
+    public void HandleCheckBeforePlayToggle()
+    {
+        OnCheckBeforePlayToggleChanged(!_banlistToggle.isOn);
     }
     #endregion
 }
