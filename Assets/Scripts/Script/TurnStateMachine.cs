@@ -2873,6 +2873,13 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
 
                         GManager.instance.You.playMatCardFrame.RemoveClickTarget();
 
+                        HandContoller handController = handCard.cardSource.Owner.HandTransform.GetComponent<HandContoller>();
+
+                        if (handController != null)
+                        {
+                            handController.isDragging = false;
+                        }
+
                         handCard.GetComponent<Draggable_HandCard>().ReturnDefaultPosition();
                         handCard.transform.GetChild(0).gameObject.SetActive(true);
 
