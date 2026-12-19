@@ -107,7 +107,7 @@ namespace DCGO.CardEffects.EX11
                             targetPermanent: GManager.instance.attackProcess.AttackingPermanent,
                             cardCondition: CanSelectCardCondition,
                             payCost: true,
-                            reduceCostTuple: (reduceCost: faceUpCards, reduceCostCardCondition: null),
+                            reduceCostTuple: faceUpCards >= 1 ? (reduceCost: faceUpCards, reduceCostCardCondition: null) : null,
                             fixedCostTuple: null,
                             ignoreDigivolutionRequirementFixedCost: -1,
                             isHand: true,
