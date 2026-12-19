@@ -388,7 +388,7 @@ public partial class CardEffectCommons
                     mode: SelectHandEffect.Mode.Custom,
                     cardEffect: cardEffect);
 
-                selectHandEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectHandEffect.SetUpCustomMessage("Select 1 card to play or use.", "The opponent is selecting 1 card to play.");
                 selectHandEffect.SetUpCustomMessage_ShowCard("Played Card");
 
                 yield return ContinuousController.instance.StartCoroutine(selectHandEffect.Activate());
@@ -419,7 +419,7 @@ public partial class CardEffectCommons
                     selectPlayer: owner,
                     cardEffect: cardEffect);
 
-                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectCardEffect.SetUpCustomMessage("Select 1 card to play or use.", "The opponent is selecting 1 card to play.");
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 break;
@@ -449,7 +449,7 @@ public partial class CardEffectCommons
                     selectPlayer: owner,
                     cardEffect: cardEffect);
 
-                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectCardEffect.SetUpCustomMessage("Select 1 card to play or use.", "The opponent is selecting 1 card to play.");
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 break;
@@ -477,7 +477,7 @@ public partial class CardEffectCommons
                     selectPlayer: owner,
                     cardEffect: cardEffect);
 
-                selectCardEffect.SetUpCustomMessage("Select 1 card to play.", "The opponent is selecting 1 card to play.");
+                selectCardEffect.SetUpCustomMessage("Select 1 card to play or use.", "The opponent is selecting 1 card to play.");
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 break;
