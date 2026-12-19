@@ -112730,6 +112730,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8582988454300303127, guid: 1ae08a9beadc9b348ac7c51ffe562120, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8582988454300303127, guid: 1ae08a9beadc9b348ac7c51ffe562120, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8582988454300303127, guid: 1ae08a9beadc9b348ac7c51ffe562120, type: 3}
+      propertyPath: m_Color.r
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1ae08a9beadc9b348ac7c51ffe562120, type: 3}
 --- !u!114 &8609478653384593441
