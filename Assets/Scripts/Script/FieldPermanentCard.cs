@@ -3,22 +3,33 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
-using DG.Tweening;
 using UnityEngine.EventSystems;
 using TMPro;
-using System;
-using System.Diagnostics;
 
 public class FieldPermanentCard : MonoBehaviour
 {
+    private static readonly int TapHash = Animator.StringToHash("Tap");
+    private static WaitForSeconds _waitForSeconds0_1 = new WaitForSeconds(0.1f);
     [Header("選択状態アウトライン")]
     public Image Outline_Select;
 
     [Header("カード画像")]
     public Image CardImage;
 
-    [Header("ブロッカーエフェクト")]
+    [Header("Keyword Effects")]
     public GameObject BlockerEffect;
+    public GameObject IceCladEffect;
+    //public GameObject ArmorPurgeEffect;
+    //public GameObject BarrierEffect;
+    //public GameObject CollisionEffect;
+    //public GameObject DecoyEffect;
+    //public GameObject EvadeEffect;
+    //public GameObject FortitudeEffect;
+    //public GameObject GuardEffect;
+    //public GameObject JammingEffect;
+    //public GameObject PiercingEffect;
+    //public GameObject RetaliationEffect;
+    //public GameObject ScapegoatEffect;
 
     [Header("エナジー個数Text")]
     public Text EnergyCountText;
@@ -101,6 +112,16 @@ public class FieldPermanentCard : MonoBehaviour
     public UnityAction<FieldPermanentCard> OnClickAction;
     public Permanent ThisPermanent { get; set; }
     public bool IsEffectPlaying { get; set; }
+
+    #region Keyword Effects
+
+    void SetKeywordEffect(GameObject effect, bool isActive)
+    {
+        if (effect != null && effect.activeSelf != isActive)
+            effect.SetActive(isActive);
+    }
+
+    #endregion
     private void Awake()
     {
         RemoveSelectEffect();
@@ -113,10 +134,19 @@ public class FieldPermanentCard : MonoBehaviour
 
         OffSkillName();
 
-        if (BlockerEffect != null)
-        {
-            BlockerEffect.gameObject.SetActive(false);
-        }
+        SetKeywordEffect(BlockerEffect, false);
+        SetKeywordEffect(IceCladEffect, false);
+        //SetKeywordEffect(ArmorPurgeEffect, false);
+        //SetKeywordEffect(BarrierEffect, false);
+        //SetKeywordEffect(CollisionEffect, false);
+        //SetKeywordEffect(DecoyEffect, false);
+        //SetKeywordEffect(EvadeEffect, false);
+        //SetKeywordEffect(FortitudeEffect, false);
+        //SetKeywordEffect(GuardEffect, false);
+        //SetKeywordEffect(JammingEffect, false);
+        //SetKeywordEffect(PiercingEffect, false);
+        //SetKeywordEffect(RetaliationEffect, false);
+        //SetKeywordEffect(ScapegoatEffect, false);
 
         if (EvoRootCountText != null)
         {
@@ -136,7 +166,7 @@ public class FieldPermanentCard : MonoBehaviour
 
         if (SummonSicknessObject != null)
         {
-            SummonSicknessObject.gameObject.SetActive(false);
+            SummonSicknessObject.SetActive(false);
         }
 
         if (WillEvolutionObject != null)
@@ -184,7 +214,7 @@ public class FieldPermanentCard : MonoBehaviour
             addDigivolutionCardsEffect.Play();
         }
 
-        yield return new WaitForSeconds(0.1f);
+        yield return _waitForSeconds0_1;
     }
 
     public void OffPermanentIndexText()
@@ -195,7 +225,12 @@ public class FieldPermanentCard : MonoBehaviour
         }
     }
 
-    public void SetPermanentIndexText(List<Permanent> permanents)
+    public TextMeshProUGUI GetPermanentIndexText1()
+    {
+        return permanentIndexText;
+    }
+
+    public void SetPermanentIndexText(List<Permanent> permanents, TextMeshProUGUI permanentIndexText1)
     {
         if (permanentIndexText != null)
         {
@@ -207,7 +242,7 @@ public class FieldPermanentCard : MonoBehaviour
 
                     permanentIndexText.transform.parent.parent.gameObject.SetActive(true);
                     permanentIndexText.transform.parent.gameObject.SetActive(true);
-                    permanentIndexText.text = $"{index}";
+                    permanentIndexText1.SetText("{0}", index);
                 }
             }
         }
@@ -394,14 +429,14 @@ public class FieldPermanentCard : MonoBehaviour
 
                         if (turnSuspendedCards)
                         {
-                            if (anim.GetInteger("Tap") != 1)
-                                anim.SetInteger("Tap", 1);
+                            if (anim.GetInteger(TapHash) != 1)
+                                anim.SetInteger(TapHash, 1);
                         }
 
                         else
                         {
-                            if (anim.GetInteger("Tap") != -1)
-                                anim.SetInteger("Tap", -1);
+                            if (anim.GetInteger(TapHash) != -1)
+                                anim.SetInteger(TapHash, -1);
                         }
                     }
                 }
@@ -423,8 +458,8 @@ public class FieldPermanentCard : MonoBehaviour
 
                         if (anim != null)
                         {
-                            if (anim.GetInteger("Tap") != -1)
-                                anim.SetInteger("Tap", -1);
+                            if (anim.GetInteger(TapHash) != -1)
+                                anim.SetInteger(TapHash, -1);
                         }
                     }
                 }
@@ -467,7 +502,7 @@ public class FieldPermanentCard : MonoBehaviour
 
                     for (int i = 0; i < DPBackground_color.Count; i++)
                     {
-                        CardColor cardColor = CardColor.None;
+                        CardColor cardColor;
 
                         if (i < ThisPermanent.TopCard.CardColors.Count)
                         {
@@ -503,8 +538,9 @@ public class FieldPermanentCard : MonoBehaviour
             {
                 LevelText.transform.parent.gameObject.SetActive(true);
 
-                if(LevelText.text != ThisPermanent.Level.ToString())
-                    LevelText.text = ThisPermanent.Level.ToString();
+                int level = ThisPermanent.Level;
+                if (!int.TryParse(LevelText.text, out int displayedLevel) || displayedLevel != level)
+                    LevelText.SetText("{0}", level);
 
                 foreach (TextCardColorMaterial textCardColorMaterial in textCardColorMaterials)
                 {
@@ -585,24 +621,22 @@ public class FieldPermanentCard : MonoBehaviour
                 SummonSicknessObject.SetActive(isActive);
             }
 
-            //Blocker
-            if (BlockerEffect != null)
-            {
-                bool isActive = false;
+            // Keyword Effects
+            bool isDigimon = ThisPermanent.IsDigimon;
 
-                if (ThisPermanent.IsDigimon)
-                {
-                    if (ThisPermanent.HasBlocker)
-                    {
-                        //if (thisPermanent.TopCard.Owner.GetBattleAreaPermanents().Contains(thisPermanent))
-                        {
-                            isActive = true;
-                        }
-                    }
-                }
-
-                BlockerEffect.SetActive(isActive);
-            }
+            SetKeywordEffect(BlockerEffect, isDigimon && ThisPermanent.HasBlocker);
+            SetKeywordEffect(IceCladEffect, isDigimon && ThisPermanent.HasIceclad);
+            //SetKeywordEffect(ArmorPurgeEffect, isDigimon && ThisPermanent.HasArmorPurge);
+            //SetKeywordEffect(BarrierEffect, isDigimon && ThisPermanent.HasBarrier);
+            //SetKeywordEffect(CollisionEffect, isDigimon && ThisPermanent.HasCollision);
+            //SetKeywordEffect(DecoyEffect, isDigimon && ThisPermanent.HasDecoy);
+            //SetKeywordEffect(EvadeEffect, isDigimon && ThisPermanent.HasEvade);
+            //SetKeywordEffect(FortitudeEffect, isDigimon && ThisPermanent.HasFortitude);
+            //SetKeywordEffect(GuardEffect, isDigimon && ThisPermanent.HasGuard);
+            //SetKeywordEffect(JammingEffect, isDigimon && ThisPermanent.HasJamming);
+            //SetKeywordEffect(PiercingEffect, isDigimon && ThisPermanent.HasPierce);
+            //SetKeywordEffect(RetaliationEffect, isDigimon && ThisPermanent.HasRetaliation);
+            //SetKeywordEffect(ScapegoatEffect, isDigimon && ThisPermanent.HasScapegoat);
         }
     }
     #endregion
@@ -890,5 +924,3 @@ public class TextCardColorMaterial
     public CardColor cardColor;
     public Material material;
 }
-
-
