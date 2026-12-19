@@ -643,7 +643,8 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
 
         #region アクティブフェイズ終了時までの効果をリセット
         gameContext.TurnPlayer.UntilOwnerActivePhaseEffects = new List<Func<EffectTiming, ICardEffect>>();
-        foreach(Permanent permanent in gameContext.TurnPlayer.GetBattleAreaDigimons())
+
+        foreach (Permanent permanent in gameContext.TurnPlayer.GetFieldPermanents())
             permanent.UntilNextUntapEffects = new List<Func<EffectTiming, ICardEffect>>();
         #endregion
     }
