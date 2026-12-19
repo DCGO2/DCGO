@@ -19,17 +19,17 @@ public class FieldPermanentCard : MonoBehaviour
     [Header("Keyword Effects")]
     public GameObject BlockerEffect;
     public GameObject IceCladEffect;
-    public GameObject ArmorPurgeEffect;
-    public GameObject BarrierEffect;
-    public GameObject CollisionEffect;
-    public GameObject DecoyEffect;
-    public GameObject EvadeEffect;
-    public GameObject FortitudeEffect;
-    public GameObject GuardEffect;
-    public GameObject JammingEffect;
-    public GameObject PiercingEffect;
-    public GameObject RetaliationEffect;
-    public GameObject ScapegoatEffect;
+    //public GameObject ArmorPurgeEffect;
+    //public GameObject BarrierEffect;
+    //public GameObject CollisionEffect;
+    //public GameObject DecoyEffect;
+    //public GameObject EvadeEffect;
+    //public GameObject FortitudeEffect;
+    //public GameObject GuardEffect;
+    //public GameObject JammingEffect;
+    //public GameObject PiercingEffect;
+    //public GameObject RetaliationEffect;
+    //public GameObject ScapegoatEffect;
 
     [Header("エナジー個数Text")]
     public Text EnergyCountText;
@@ -136,17 +136,17 @@ public class FieldPermanentCard : MonoBehaviour
 
         SetKeywordEffect(BlockerEffect, false);
         SetKeywordEffect(IceCladEffect, false);
-        SetKeywordEffect(ArmorPurgeEffect, false);
-        SetKeywordEffect(BarrierEffect, false);
-        SetKeywordEffect(CollisionEffect, false);
-        SetKeywordEffect(DecoyEffect, false);
-        SetKeywordEffect(EvadeEffect, false);
-        SetKeywordEffect(FortitudeEffect, false);
-        SetKeywordEffect(GuardEffect, false);
-        SetKeywordEffect(JammingEffect, false);
-        SetKeywordEffect(PiercingEffect, false);
-        SetKeywordEffect(RetaliationEffect, false);
-        SetKeywordEffect(ScapegoatEffect, false);
+        //SetKeywordEffect(ArmorPurgeEffect, false);
+        //SetKeywordEffect(BarrierEffect, false);
+        //SetKeywordEffect(CollisionEffect, false);
+        //SetKeywordEffect(DecoyEffect, false);
+        //SetKeywordEffect(EvadeEffect, false);
+        //SetKeywordEffect(FortitudeEffect, false);
+        //SetKeywordEffect(GuardEffect, false);
+        //SetKeywordEffect(JammingEffect, false);
+        //SetKeywordEffect(PiercingEffect, false);
+        //SetKeywordEffect(RetaliationEffect, false);
+        //SetKeywordEffect(ScapegoatEffect, false);
 
         if (EvoRootCountText != null)
         {
@@ -626,17 +626,17 @@ public class FieldPermanentCard : MonoBehaviour
 
             SetKeywordEffect(BlockerEffect, isDigimon && ThisPermanent.HasBlocker);
             SetKeywordEffect(IceCladEffect, isDigimon && ThisPermanent.HasIceclad);
-            SetKeywordEffect(ArmorPurgeEffect, isDigimon && ThisPermanent.HasArmorPurge);
-            SetKeywordEffect(BarrierEffect, isDigimon && ThisPermanent.HasBarrier);
-            SetKeywordEffect(CollisionEffect, isDigimon && ThisPermanent.HasCollision);
-            SetKeywordEffect(DecoyEffect, isDigimon && ThisPermanent.HasDecoy);
-            SetKeywordEffect(EvadeEffect, isDigimon && ThisPermanent.HasEvade);
-            SetKeywordEffect(FortitudeEffect, isDigimon && ThisPermanent.HasFortitude);
-            SetKeywordEffect(GuardEffect, isDigimon && ThisPermanent.HasGuard);
-            SetKeywordEffect(JammingEffect, isDigimon && ThisPermanent.HasJamming);
-            SetKeywordEffect(PiercingEffect, isDigimon && ThisPermanent.HasPierce);
-            SetKeywordEffect(RetaliationEffect, isDigimon && ThisPermanent.HasRetaliation);
-            SetKeywordEffect(ScapegoatEffect, isDigimon && ThisPermanent.HasScapegoat);
+            //SetKeywordEffect(ArmorPurgeEffect, isDigimon && ThisPermanent.HasArmorPurge);
+            //SetKeywordEffect(BarrierEffect, isDigimon && ThisPermanent.HasBarrier);
+            //SetKeywordEffect(CollisionEffect, isDigimon && ThisPermanent.HasCollision);
+            //SetKeywordEffect(DecoyEffect, isDigimon && ThisPermanent.HasDecoy);
+            //SetKeywordEffect(EvadeEffect, isDigimon && ThisPermanent.HasEvade);
+            //SetKeywordEffect(FortitudeEffect, isDigimon && ThisPermanent.HasFortitude);
+            //SetKeywordEffect(GuardEffect, isDigimon && ThisPermanent.HasGuard);
+            //SetKeywordEffect(JammingEffect, isDigimon && ThisPermanent.HasJamming);
+            //SetKeywordEffect(PiercingEffect, isDigimon && ThisPermanent.HasPierce);
+            //SetKeywordEffect(RetaliationEffect, isDigimon && ThisPermanent.HasRetaliation);
+            //SetKeywordEffect(ScapegoatEffect, isDigimon && ThisPermanent.HasScapegoat);
         }
     }
     #endregion
