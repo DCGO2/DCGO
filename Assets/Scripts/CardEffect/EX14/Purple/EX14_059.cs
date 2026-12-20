@@ -33,7 +33,7 @@ namespace DCGO.CardEffects.EX14
             bool PlayableCardCondition(CardSource cardSource)
             {
                 return cardSource.HasPlayCost
-                    && cardSource.BasePlayCostFromEntity <= 5
+                    && cardSource.GetCostItself <= 5
                     && cardSource.EqualsAnyTrait("Mammal", "Wizard", "Dark Animal", "Lust");
             }
 
