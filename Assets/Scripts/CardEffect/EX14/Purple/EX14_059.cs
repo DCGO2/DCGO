@@ -162,7 +162,7 @@ namespace DCGO.CardEffects.EX14
                         mode: SelectPermanentEffect.Mode.Bounce,
                         cardEffect: activateClass);
 
-                    selectPermanentEffect.SetUpCustomMessage("Select 2 Digimon to haev them battle", "The opponent is selecting Digimon to make battle");
+                    selectPermanentEffect.SetUpCustomMessage("Select 2 Digimon to have them battle", "The opponent is selecting Digimon to make battle");
                     yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
 
                     IEnumerator AfterSelectPermanentCoroutine(List<Permanent> permanents)
