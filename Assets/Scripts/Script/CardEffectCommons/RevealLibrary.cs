@@ -326,10 +326,13 @@ public partial class CardEffectCommons
                         selectPlayer: selectPlayer,
                         cardEffect: activateClass);
 
-                    // Preserve the original revealed order when revealing 5 or fewer cards.
                     if (revealLibrary.RevealedCards.Count <= 5)
                     {
                         selectCardEffect.SetPreserveCardOrder();
+                    }
+                    else
+                    {
+                        selectCardEffect.SetPreserveOrderWithinGroups();
                     }
 
                     yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
