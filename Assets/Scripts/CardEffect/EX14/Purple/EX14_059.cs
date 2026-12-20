@@ -16,7 +16,7 @@ namespace DCGO.CardEffects.EX14
             {
                 static bool PermanentCondition(Permanent targetPermanent)
                 {
-                    return targetPermanent.TopCard.EqualsTraits("Beastkin") || targetPermanent.TopCard.HasFallenAngelTraits || targetPermanent.TopCard.EqualsTraits("Greed");
+                    return targetPermanent.TopCard.EqualsTraits("Beastkin") || targetPermanent.TopCard.HasFallenAngelTraits || targetPermanent.TopCard.EqualsTraits("Lust");
                 }
 
                 cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(permanentCondition: PermanentCondition, digivolutionCost: 3, ignoreDigivolutionRequirement: false, card: card, condition: null, level: 5));
