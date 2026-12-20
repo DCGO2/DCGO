@@ -1,8 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System;
 using System.Linq;
 using UnityEngine;
+using static SelectCardEffect;
 
 public partial class CardEffectCommons
 {
@@ -324,6 +325,12 @@ public partial class CardEffectCommons
                         canLookReverseCard: true,
                         selectPlayer: selectPlayer,
                         cardEffect: activateClass);
+
+                    // Preserve the original revealed order when revealing 5 or fewer cards.
+                    if (revealLibrary.RevealedCards.Count <= 5)
+                    {
+                        selectCardEffect.SetPreserveCardOrder();
+                    }
 
                     yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
                 }
