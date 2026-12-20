@@ -103,8 +103,6 @@ namespace DCGO.CardEffects.EX14
                             mode: SelectPermanentEffect.Mode.Custom,
                             cardEffect: activateClass);
 
-                        selectPermanentEffect.SetDegenerationCount(4);
-
                         selectPermanentEffect.SetUpCustomMessage("Select 1 opponent's Digimon or Tamer to trash all cards under", "The opponent is selecting 1 Digimon or Tamer to trash all cards under");
                         yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
 
@@ -150,7 +148,7 @@ namespace DCGO.CardEffects.EX14
                 #endregion
 
                 #region Red
-                if (ExistsCardColor(CardColor.Yellow))
+                if (ExistsCardColor(CardColor.Red))
                 {
                     used = true;
 
