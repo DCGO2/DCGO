@@ -1818,6 +1818,19 @@ public class CardSource : MonoBehaviour
 
     #endregion
 
+    #region whether the card has at least 1 trait that equals any of the queried traits
+
+    public bool EqualsAnyTrait(params string[] traits)
+    {
+        foreach(string trait in traits)
+        {
+            if (EqualsTraits(trait)) return true;
+        }
+        return false;
+    }
+
+    #endregion
+
     #region whether this card has at least 1 trait that contains the string
 
     /// <summary>
