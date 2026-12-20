@@ -133,7 +133,7 @@ namespace DCGO.CardEffects.BT21
                                 targetPermanent: card.PermanentOfThisCard(),
                                 cardCondition: CanDigivolveIntoCardCondition,
                                 payCost: true,
-                                reduceCostTuple: (reduceCost: Count(), reduceCostCardCondition: null),
+                                reduceCostTuple: Count() > 0 ? (reduceCost: Count(), reduceCostCardCondition: null) : null,
                                 fixedCostTuple: null,
                                 ignoreDigivolutionRequirementFixedCost: -1,
                                 isHand: true,
