@@ -117,11 +117,12 @@ namespace DCGO.CardEffects.EX14
             {
                 ActivateClass activateClass = new ActivateClass();
                 activateClass.SetUpICardEffect("May make 2 digimon battle", CanUseCondition, card);
-                activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, 1, false, EffectDiscription());
+                activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, 1, false, EffectDescription());
+                activateClass.SetIsSkippable(true);
                 activateClass.SetHashString("EX14_059_Make_Battle");
                 cardEffects.Add(activateClass);
 
-                string EffectDiscription()
+                string EffectDescription()
                     => "[All Turns] [Once Per Turn] When effects play any Digimon or Tamers, you may have 2 Digimon battle.";
 
                 bool CanSelectPermanentCondition(Permanent permanent) => CardEffectCommons.IsPermanentExistsOnBattleAreaDigimon(permanent);
