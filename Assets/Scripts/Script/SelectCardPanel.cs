@@ -397,7 +397,7 @@ public class SelectCardPanel : MonoBehaviour
                                 {
                                     if (fieldPermanentCard.ThisPermanent.cardSources.Contains(handCard.cardSource))
                                     {
-                                        fieldPermanentCard.SetPermanentIndexText(permanents);
+                                        fieldPermanentCard.SetPermanentIndexText(permanents, fieldPermanentCard.GetPermanentIndexText1());
                                         break;
                                     }
                                 }

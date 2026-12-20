@@ -1725,8 +1725,9 @@ public class CardSource : MonoBehaviour
     {
         get
         {
-            if (CardNames.Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
-            && cardName != "Blimpmon"))
+            if (CardNames.Map(cardName => cardName.Split(CardEffectFactory.NAME_SEPARATOR)[0])
+            .Some((cardName) => (cardName.Contains("Impmon") || cardName.Contains("impmon"))
+            && cardName != "Blimpmon" && cardName != "MasterBlimpmon"))
             {
                 return true;
             }
@@ -1813,6 +1814,19 @@ public class CardSource : MonoBehaviour
         string replaced = trait.Replace(" ", "").ToLower();
 
         return CardTraits.Some(cardTrait => cardTrait.Equals(trait) || cardTrait.ToLower().Equals(replaced));
+    }
+
+    #endregion
+
+    #region whether the card has at least 1 trait that equals any of the queried traits
+
+    public bool EqualsAnyTrait(params string[] traits)
+    {
+        foreach(string trait in traits)
+        {
+            if (EqualsTraits(trait)) return true;
+        }
+        return false;
     }
 
     #endregion

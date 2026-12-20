@@ -390,7 +390,7 @@ public class SelectJogressEffect : MonoBehaviour
 
                     foreach (Permanent permanent in selectedEvoRoots)
                     {
-                        permanent.ShowingPermanentCard.SetPermanentIndexText(selectedEvoRoots);
+                        permanent.ShowingPermanentCard.SetPermanentIndexText(selectedEvoRoots, permanent.ShowingPermanentCard.GetPermanentIndexText1());
                     }
                 }
             }

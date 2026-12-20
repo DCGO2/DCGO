@@ -182,13 +182,14 @@ namespace DCGO.CardEffects.LM
                 bool CanUseCondition(Hashtable hashtable)
                 {
                     return CardEffectCommons.IsOwnerTurn(card)
-                        && CardEffectCommons.IsExistOnTrash(card)
+                        && CardEffectCommons.IsExistOnTrashTrigger(card, activateClass)
                         && CardEffectCommons.CanTriggerOnPermanentAttack(hashtable, PermanentCondition);
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)
                 {
                     return card.Owner.HandCards.Count <= 4
+                        && CardEffectCommons.IsExistOnTrashActivate(card, activateClass)
                         && CanUseOption(card);
                 }
 

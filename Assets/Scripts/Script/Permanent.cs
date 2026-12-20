@@ -1116,7 +1116,11 @@ public class Permanent
     /// <param name="cardEffect"></param>
     /// <param name="skipEffectAndActivateSkill"></param>
     /// <returns></returns>
-    public IEnumerator AddDigivolutionCardsTop(List<CardSource> addedDigivolutionCards, ICardEffect cardEffect, bool isFacedown = false)
+    public IEnumerator AddDigivolutionCardsTop(
+        List<CardSource> addedDigivolutionCards,
+        ICardEffect cardEffect,
+        bool skipEffectAndActivateSkill = false,
+        bool isFacedown = false)
     {
         List<CardSource> addedCards = new List<CardSource>();
 
@@ -1153,7 +1157,7 @@ public class Permanent
             }
         }
 
-        if (addedCards.Count >= 1)
+        if (addedCards.Count >= 1 && !skipEffectAndActivateSkill)
         {
             if (ShowingPermanentCard != null)
             {
@@ -2862,7 +2866,7 @@ public class Permanent
     }
     #endregion
 
-    #region HasAscension
+    #region Has Ascension
     public bool HasAscension
     {
         get
@@ -3265,6 +3269,55 @@ public class Permanent
     }
     #endregion
 
+    #region Has Decoy
+    public bool HasDecoy
+    {
+        get
+        {
+            foreach (ICardEffect cardEffect in this.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
+            {
+                if (cardEffect is ActivateICardEffect)
+                {
+                    if (cardEffect.EffectName == "Decoy")
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+    }
+    #endregion
+
+    #region Has Armor Purge
+    public bool HasArmorPurge
+    {
+        get
+        {
+            foreach (ICardEffect cardEffect in this.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
+            {
+                if (cardEffect is ActivateICardEffect)
+                {
+                    Hashtable hashtable = new Hashtable()
+                    {
+                        {"Permanents", new List<Permanent>() { this }}
+                    };
+
+                    if (cardEffect.EffectName == "Armor Purge")
+                    {
+                        if (cardEffect.CanTrigger(hashtable))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+    }
+    #endregion
 
     #region 消滅時効化を持つか
     public bool HasOnDeletionEffect

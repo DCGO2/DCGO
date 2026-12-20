@@ -152,7 +152,7 @@ namespace DCGO.CardEffects.BT27
                 {
                     List<CardSource> topSecurity = new List<CardSource> { card.Owner.Enemy.SecurityCards[0] };
                     yield return ContinuousController.instance.StartCoroutine(
-                        CardObjectController.AddLibraryBottomCards(topSecurity, cardEffect: activateClass));
+                        CardObjectController.AddLibraryBottomCards(topSecurity, cardEffect: activateClass, true));
                     yield return ContinuousController.instance.StartCoroutine(new IReduceSecurity(
                         player: card.Owner.Enemy,
                         refSkillInfos: ref ContinuousController.instance.nullSkillInfos,

@@ -643,7 +643,8 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
 
         #region アクティブフェイズ終了時までの効果をリセット
         gameContext.TurnPlayer.UntilOwnerActivePhaseEffects = new List<Func<EffectTiming, ICardEffect>>();
-        foreach(Permanent permanent in gameContext.TurnPlayer.GetBattleAreaDigimons())
+
+        foreach (Permanent permanent in gameContext.TurnPlayer.GetFieldPermanents())
             permanent.UntilNextUntapEffects = new List<Func<EffectTiming, ICardEffect>>();
         #endregion
     }
@@ -2508,10 +2509,23 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
 
                                             handCard.Outline_Select.SetActive(false);
 
+                                            bool canDigivolve = false;
+
                                             foreach (Player player in gameContext.Players_ForTurnPlayer)
                                             {
                                                 foreach (FieldCardFrame fieldCardFrame in player.fieldCardFrames)
                                                 {
+                                                    if (ContinuousController.instance.checkBeforePlay
+                                                        && !canDigivolve
+                                                        && player == GManager.instance.You
+                                                        && fieldCardFrame.GetFramePermanent() != null
+                                                        && (handCard.cardSource.CanPlayCardTargetFrame(fieldCardFrame, true, null)
+                                                            || handCard.cardSource.CanJogressFromTargetPermanent(fieldCardFrame.GetFramePermanent(), true)
+                                                            || handCard.cardSource.CanBurstDigivolutionFromTargetPermanent(fieldCardFrame.GetFramePermanent(), true)
+                                                            || handCard.cardSource.CanAppFusionFromTargetPermanent(fieldCardFrame.GetFramePermanent(), true)))
+                                                    {
+                                                        canDigivolve = true;
+                                                    }
                                                     fieldCardFrame.RemoveClickTarget();
                                                 }
                                             }
@@ -2519,8 +2533,68 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
                                             GManager.instance.You.playMatCardFrame.RemoveClickTarget();
                                             GManager.instance.You.playMatCardFrame.Frame.transform.parent.gameObject.SetActive(false);
 
-                                            QueueMainPhaseAction(gameContext.TurnPlayer, new PlayCardAction(handCard.cardSource.CardIndex, handCard.cardSource.PreferredFrame().FrameID, new int[0], -1, new int[0]));
-                                            selected = true;
+                                            Vector3 Pos = handCard.transform.position;
+
+                                            ResetUI();
+
+                                            handCard.transform.GetChild(0).gameObject.SetActive(false);
+
+                                            handCard.GetComponent<Draggable_HandCard>().ReturnDefaultPosition();
+
+                                            StartCoroutine(SelectWillPlay(canDigivolve));
+
+                                            IEnumerator SelectWillPlay(bool canDigivolve)
+                                            {
+                                                bool doPlay = true;
+                                                if (canDigivolve)
+                                                {
+                                                    bool endSelect_doPlay = false;
+
+                                                    List<Command_SelectCommand> command_SelectCommands = new List<Command_SelectCommand>()
+                                                    {
+                                                        new Command_SelectCommand("Play this Digimon",() =>
+                                                        {
+                                                            doPlay = true;
+
+                                                            GManager.instance.selectCommandPanel.CloseSelectCommandPanel();
+                                                            GManager.instance.BackButton.CloseSelectCommandButton();
+
+                                                            endSelect_doPlay = true;
+                                                        },0),
+                                                    };
+
+                                                    GManager.instance.selectCommandPanel.SetUpCommandButton(command_SelectCommands);
+
+                                                    GManager.instance.BackButton.OpenSelectCommandButton("Return", () =>
+                                                    {
+                                                        doPlay = false;
+
+                                                        GManager.instance.selectCommandPanel.CloseSelectCommandPanel();
+                                                        GManager.instance.BackButton.CloseSelectCommandButton();
+
+                                                        endSelect_doPlay = true;
+
+                                                    }, 0);
+
+                                                    yield return new WaitWhile(() => !endSelect_doPlay);
+                                                    endSelect_doPlay = false;
+
+                                                    GManager.instance.selectCommandPanel.Off();
+
+                                                    GManager.instance.commandText.CloseCommandText();
+                                                    yield return new WaitWhile(() => GManager.instance.commandText.gameObject.activeSelf);
+                                                }
+
+                                                if (doPlay)
+                                                {
+                                                    QueueMainPhaseAction(gameContext.TurnPlayer, new PlayCardAction(handCard.cardSource.CardIndex, handCard.cardSource.PreferredFrame().FrameID, new int[0], -1, new int[0]));
+                                                    selected = true;
+                                                }
+                                                else
+                                                {
+                                                    yield return StartCoroutine(Return());
+                                                }
+                                            }
 
                                             return;
                                         }
@@ -2545,10 +2619,24 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
 
                                         handCard.Outline_Select.SetActive(false);
 
+                                        bool canDigivolve = false;
+
                                         foreach (Player player in gameContext.Players_ForTurnPlayer)
                                         {
                                             foreach (FieldCardFrame fieldCardFrame in player.fieldCardFrames)
                                             {
+                                                if (ContinuousController.instance.checkBeforePlay
+                                                    && !canDigivolve
+                                                    && player == GManager.instance.You
+                                                    && handCard.cardSource.IsDigimon
+                                                    && fieldCardFrame.GetFramePermanent() != null
+                                                    && (handCard.cardSource.CanPlayCardTargetFrame(fieldCardFrame, true, null)
+                                                        || handCard.cardSource.CanJogressFromTargetPermanent(fieldCardFrame.GetFramePermanent(), true)
+                                                        || handCard.cardSource.CanBurstDigivolutionFromTargetPermanent(fieldCardFrame.GetFramePermanent(), true)
+                                                        || handCard.cardSource.CanAppFusionFromTargetPermanent(fieldCardFrame.GetFramePermanent(), true)))
+                                                {
+                                                    canDigivolve = true;
+                                                }
                                                 fieldCardFrame.RemoveClickTarget();
                                             }
                                         }
@@ -2556,8 +2644,68 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
                                         GManager.instance.You.playMatCardFrame.RemoveClickTarget();
                                         GManager.instance.You.playMatCardFrame.Frame.transform.parent.gameObject.SetActive(false);
 
-                                        QueueMainPhaseAction(gameContext.TurnPlayer, new PlayCardAction(handCard.cardSource.CardIndex, 0, new int[0], -1, new int[0]));
-                                        selected = true;
+                                        Vector3 Pos = handCard.transform.position;
+
+                                        ResetUI();
+
+                                        handCard.transform.GetChild(0).gameObject.SetActive(false);
+
+                                        handCard.GetComponent<Draggable_HandCard>().ReturnDefaultPosition();
+
+                                        StartCoroutine(SelectWillUse(canDigivolve));
+
+                                        IEnumerator SelectWillUse(bool canDigivolve)
+                                        {
+                                            bool doUse = true;
+                                            if (canDigivolve)
+                                            {
+                                                bool endSelect_doUse = false;
+
+                                                List<Command_SelectCommand> command_SelectCommands = new List<Command_SelectCommand>()
+                                                {
+                                                    new Command_SelectCommand("Use the Option Side",() =>
+                                                    {
+                                                        doUse = true;
+
+                                                        GManager.instance.selectCommandPanel.CloseSelectCommandPanel();
+                                                        GManager.instance.BackButton.CloseSelectCommandButton();
+
+                                                        endSelect_doUse = true;
+                                                    },0),
+                                                };
+
+                                                GManager.instance.selectCommandPanel.SetUpCommandButton(command_SelectCommands);
+
+                                                GManager.instance.BackButton.OpenSelectCommandButton("Return", () =>
+                                                {
+                                                    doUse = false;
+
+                                                    GManager.instance.selectCommandPanel.CloseSelectCommandPanel();
+                                                    GManager.instance.BackButton.CloseSelectCommandButton();
+
+                                                    endSelect_doUse = true;
+
+                                                }, 0);
+
+                                                yield return new WaitWhile(() => !endSelect_doUse);
+                                                endSelect_doUse = false;
+
+                                                GManager.instance.selectCommandPanel.Off();
+
+                                                GManager.instance.commandText.CloseCommandText();
+                                                yield return new WaitWhile(() => GManager.instance.commandText.gameObject.activeSelf);
+                                            }
+
+                                            if (doUse)
+                                            {
+                                                QueueMainPhaseAction(gameContext.TurnPlayer, new PlayCardAction(handCard.cardSource.CardIndex, 0, new int[0], -1, new int[0]));
+                                                selected = true;
+                                            }
+                                            else
+                                            {
+                                                yield return StartCoroutine(Return());
+                                            }
+                                        }
 
                                         return;
                                     }
@@ -2724,6 +2872,13 @@ public class TurnStateMachine : MonoBehaviourPunCallbacks
                         }
 
                         GManager.instance.You.playMatCardFrame.RemoveClickTarget();
+
+                        HandContoller handController = handCard.cardSource.Owner.HandTransform.GetComponent<HandContoller>();
+
+                        if (handController != null)
+                        {
+                            handController.isDragging = false;
+                        }
 
                         handCard.GetComponent<Draggable_HandCard>().ReturnDefaultPosition();
                         handCard.transform.GetChild(0).gameObject.SetActive(true);

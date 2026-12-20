@@ -744,6 +744,46 @@ public partial class CardEffectCommons
 
     #endregion
 
+    #region Place permanent under another permanent and process according to result
+
+    public static IEnumerator PlacePermanentToDigivolutionCardsAndProcessAccordingToResult(
+        Permanent permanent,
+        Permanent targetPermanent,
+        ICardEffect activateClass,
+        bool toTop,
+        Func<IEnumerator> successProcess,
+        Func<IEnumerator> failureProcess = null)
+    {
+        IPlacePermanentToDigivolutionCards placePermanent =
+            new IPlacePermanentToDigivolutionCards(
+                new List<Permanent[]>()
+                {
+                new Permanent[] { permanent, targetPermanent }
+                },
+                toTop,
+                activateClass);
+
+        yield return ContinuousController.instance.StartCoroutine(
+            placePermanent.PlacePermanentToDigivolutionCards());
+
+        if (placePermanent.Placed)
+        {
+            if (successProcess != null)
+            {
+                yield return ContinuousController.instance.StartCoroutine(successProcess());
+            }
+        }
+        else
+        {
+            if (failureProcess != null)
+            {
+                yield return ContinuousController.instance.StartCoroutine(failureProcess());
+            }
+        }
+    }
+
+    #endregion
+
     #region Trash digivolution cards from top or bottom
 
     public static IEnumerator TrashDigivolutionCardsFromTopOrBottom(Permanent targetPermanent, int trashCount, bool isFromTop, ICardEffect activateClass, Func<CardSource, bool> cardCondition = null)

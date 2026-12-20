@@ -44,31 +44,52 @@ public class CEntity_Base : ScriptableObject
     public bool HasSecutiryEffect => !string.IsNullOrEmpty(SecurityEffectDiscription_ENG) && !SecurityEffectDiscription_ENG.Equals("-");
     public string CardID = "";
     public int MaxCountInDeck = 4;
+    [NonSerialized]
+    private Task<Sprite> _cardImageLoadTask;
+
     public bool HasLoadStarted { get; set; } = false;
-    public Sprite CardSprite { get; set; } = null;
+    public Sprite CardSprite { get; private set; } = null;
+
     public async Task LoadCardImage()
     {
-        if (String.IsNullOrEmpty(CardSpriteName))
-        {
-            return;
-        }
-
-        if (HasLoadStarted)
-        {
-            return;
-        }
-
-        HasLoadStarted = true;
-
-        Sprite sprite = await StreamingAssetsUtility.GetSprite(CardSpriteName, isCard: true);
-
-        CardSprite = sprite;
+        await GetCardSprite();
     }
 
     public async Task<Sprite> GetCardSprite()
     {
-        if (!HasLoadStarted) await LoadCardImage();
-        return CardSprite;
+        if (String.IsNullOrEmpty(CardSpriteName))
+            return null;
+
+        if (CardSprite != null)
+            return CardSprite;
+
+        if (_cardImageLoadTask == null)
+        {
+            HasLoadStarted = true;
+            _cardImageLoadTask = LoadCardImageInternal();
+        }
+
+        try
+        {
+            return await _cardImageLoadTask;
+        }
+        catch
+        {
+            _cardImageLoadTask = null;
+            HasLoadStarted = false;
+            throw;
+        }
+    }
+
+    private async Task<Sprite> LoadCardImageInternal()
+    {
+        Sprite sprite = await StreamingAssetsUtility.GetSprite(
+            CardSpriteName,
+            isCard: true
+        );
+
+        CardSprite = sprite;
+        return sprite;
     }
     public bool IsACE => OverflowMemory >= 1;
     public bool IsStandardValid => true;

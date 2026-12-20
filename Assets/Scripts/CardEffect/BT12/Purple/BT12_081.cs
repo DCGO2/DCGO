@@ -90,7 +90,8 @@ namespace DCGO.CardEffects.BT12
                     return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass)
                         && card.Owner.GetBattleAreaPermanents().Some(CanSelectTamerCondition)
                             || (card.PermanentOfThisCard().DigivolutionCards.Count >= 4
-                            && card.Owner.GetBattleAreaPermanents().Some(CanSelectQuartzmonTamerCondition));
+                            && (card.Owner.GetBattleAreaPermanents().Some(CanSelectQuartzmonTamerCondition)
+                                || card.Owner.HandCards.Some(CanSelectQuartzmonCardCondition)));
                 }
 
                 IEnumerator ActivateCoroutine(Hashtable _hashtable)
@@ -158,9 +159,11 @@ namespace DCGO.CardEffects.BT12
                     else
                     { 
                         bool canSelectHand = card.Owner.HandCards.Some(CanSelectQuartzmonCardCondition);
-                        bool canSelectTamer = CardEffectCommons.HasMatchConditionPermanent(CanSelectQuartzmonTamerCondition);
+                        bool canSelectTamer = card.Owner.GetBattleAreaPermanents().Some(CanSelectQuartzmonTamerCondition);
 
                         if (!canSelectHand && !canSelectTamer) yield break;
+
+                        int selection2;
 
                         if (canSelectHand && canSelectTamer)
                         {
@@ -175,11 +178,12 @@ namespace DCGO.CardEffects.BT12
                             string notSelectPlayerMessage = "The opponent is selecting from which area to select 1 [Quartzmon].";
 
                             GManager.instance.userSelectionManager.SetIntSelection(selectionElements: selectionElements, selectPlayer: card.Owner, selectPlayerMessage: selectPlayerMessage, notSelectPlayerMessage: notSelectPlayerMessage);
+
+                            yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
+
+                            selection2 = GManager.instance.userSelectionManager.SelectedIntValue;
                         }
-
-                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
-
-                        int selection2 = GManager.instance.userSelectionManager.SelectedIntValue;
+                        else selection2 = canSelectHand ? 1 : 2;
 
                         if (selection2 == 3) yield break;
 
