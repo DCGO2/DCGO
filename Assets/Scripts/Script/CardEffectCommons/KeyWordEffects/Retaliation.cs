@@ -36,7 +36,7 @@ public partial class CardEffectCommons
 
                                     if (WinnerPermanents != null)
                                     {
-                                        if (WinnerPermanents.Some(permanent => IsOpponentPermanent(permanent, TopCard)))
+                                        if (WinnerPermanents.Some(permanent => IsPermanentExistsOnField(permanent)))
                                         {
                                             return true;
                                         }
@@ -84,7 +84,7 @@ public partial class CardEffectCommons
 
                                         if (WinnerPermanents != null)
                                         {
-                                            List<Permanent> destroyTargetPermanents = WinnerPermanents.Filter(permanent => IsOpponentPermanent(permanent, TopCard));
+                                            List<Permanent> destroyTargetPermanents = WinnerPermanents.Filter(permanent => IsPermanentExistsOnField(permanent));
 
                                             if (destroyTargetPermanents.Count >= 1)
                                             {
@@ -96,7 +96,7 @@ public partial class CardEffectCommons
 
                                                 if (LoserPermanents != null)
                                                 {
-                                                    destroyTargetPermanents = LoserPermanents.Filter(permanent => IsOpponentPermanent(permanent, TopCard));
+                                                    destroyTargetPermanents = LoserPermanents.Filter(permanent => IsPermanentExistsOnField(permanent));
 
                                                     if (destroyTargetPermanents.Count >= 1)
                                                     {
