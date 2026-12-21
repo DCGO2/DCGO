@@ -15,13 +15,13 @@ namespace DCGO.CardEffects.P
             if (timing == EffectTiming.OptionSkill)
             {
                 ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect("May play 1 [Omnimon]/[Royal Knight] text card with play cost 6 or less from hand for free, then place this card in the battle area", CanUseCondition, card);
+                activateClass.SetUpICardEffect("May play 1 6 or less cost [Omnimon]/[Royal Knight] text card from hand for free, then place this card in the battle area", CanUseCondition, card);
                 activateClass.SetUpActivateClass(null, ActivateCoroutine, -1, false, EffectDescription());
                 activateClass.SetIsOptionEffect(true);
                 cardEffects.Add(activateClass);
 
                 string EffectDescription()
-                    => "[Main] You may play 1 card with [Omnimon] or [Royal Knight] in its text and a play cost of 6 or less from your hand without paying the cost. Then, place this card in the battle area.";
+                    => "[Main] You may play 1 play cost 6 or lower card with [Omnimon] or [Royal Knight] in its text from your hand without paying the cost. Then, place this card in the battle area.";
 
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.CanTriggerOptionMainEffect(hashtable, card);
@@ -49,7 +49,7 @@ namespace DCGO.CardEffects.P
             #endregion
 
             #region Opponent's Turn - Delay
-            if (timing == EffectTiming.WhenRemoveField)
+            if (timing == EffectTiming.OnLeaveFieldAnyone)
             {
                 ActivateClass activateClass = new ActivateClass();
                 activateClass.SetUpICardEffect("<Delay> May play 1 [Omnimon] from hand or under your [King Drasil_7D6]s for free", CanUseCondition, card);
@@ -57,13 +57,12 @@ namespace DCGO.CardEffects.P
                 cardEffects.Add(activateClass);
 
                 string EffectDescription()
-                    => "[Opponent's Turn] When any of your [Royal Knight] trait Digimon would leave the battle area other than by your effects, <Delay>\n・You may play 1 [Omnimon] from your hand or under your [King Drasil_7D6]s on the field without paying the cost.";
+                    => "[Opponent's Turn] When any of your [Royal Knight] trait Digimon leave the battle area other than by your effects, <Delay>.\r\n• You may play 1 [Omnimon] from your hand or under any of your [King Drasil_7D6]s on the field without paying the cost.";
 
                 bool RoyalKnightDigimonCondition(Permanent permanent)
                     => CardEffectCommons.IsPermanentExistsOnOwnerBattleAreaDigimon(permanent, card)
                         && permanent.TopCard.HasRoyalKnightTraits;
 
-                // [King Drasil_7D6] is a Digi-Egg, so "on the field" includes the breeding area.
                 bool KingDrasilCondition(Permanent permanent)
                     => CardEffectCommons.IsPermanentExistsOnField(permanent)
                         && permanent.TopCard.Owner == card.Owner
@@ -76,7 +75,7 @@ namespace DCGO.CardEffects.P
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.CanDeclareOptionDelayEffect(card)
                         && CardEffectCommons.IsOpponentTurn(card)
-                        && CardEffectCommons.CanTriggerWhenPermanentRemoveField(hashtable, RoyalKnightDigimonCondition)
+                        && CardEffectCommons.CanTriggerOnPermanentLeave(hashtable, RoyalKnightDigimonCondition)
                         && !CardEffectCommons.IsByEffect(hashtable, cardEffect => CardEffectCommons.IsOwnerEffect(cardEffect, card));
 
                 IEnumerator ActivateCoroutine(Hashtable _hashtable)
