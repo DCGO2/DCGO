@@ -68,7 +68,7 @@ namespace DCGO.CardEffects.EX4
                     Permanent selectedPermanent = card.PermanentOfThisCard();
 
                     ActivateClass activateClass1 = new ActivateClass();
-                    activateClass1.SetUpICardEffect("Return the Digimon to hand", CanUseCondition1, card);
+                    activateClass1.SetUpICardEffect("Return the Digimon to hand", CanUseCondition1, selectedPermanent.TopCard);
                     activateClass1.SetUpActivateClass(CanActivateCondition1, ActivateCoroutine1, -1, false, "");
                     CardEffectCommons.AddEffectToPlayer(effectDuration: EffectDuration.UntilEachTurnEnd, card: card, cardEffect: activateClass1, timing: EffectTiming.OnEndTurn);
 
