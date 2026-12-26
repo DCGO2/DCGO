@@ -264,6 +264,20 @@ public class PermanentDetail : MonoBehaviour
         }
         #endregion
 
+        #region Decoy
+        if (permanentEffects.CheckFlags(PermanentEffects.Decoy))
+        {
+            effectString += $"- Decoy\n";
+        }
+        #endregion
+
+        #region Armor Purge
+        if (permanentEffects.CheckFlags(PermanentEffects.ArmorPurge))
+        {
+            effectString += $"- Armor Purge\n";
+        }
+        #endregion
+
         #region Security Attack Changes
         if (permanent.HasSecurityAttackChanges)
         {

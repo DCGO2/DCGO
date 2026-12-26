@@ -20,6 +20,8 @@ public class PermanentEffectRecord
     private Hashtable WhenAttackingHashtable { get; set; }
     private Hashtable OnDeletionHashtable { get; set; }
     private Hashtable PierceHashtable { get; set; }
+    private Hashtable WouldBeDeletedNotBattleHashtable { get; set; }
+    private Hashtable WouldBeDeletedInBattleHashtable {get; set; }
     #endregion
 
     /// <summary>
@@ -318,6 +320,16 @@ public class PermanentEffectRecord
         currentToCheck = checkEffects & PermanentEffects.WhenPermanentWouldBeDeletedTiming;
         if(currentToCheck != 0)
         {
+            result.WouldBeDeletedNotBattleHashtable = new Hashtable()
+                {
+                    {"Permanents", new List<Permanent>() { thisPermanent }}
+                };
+            result.WouldBeDeletedInBattleHashtable = new Hashtable
+                {
+                    { "Permanents", new List<Permanent>() { thisPermanent } },
+                    { "battle", new IBattle(null, null, null) }
+                };
+                
             //All current effects in this category cannot ever be given by another permanent, security or player and must be granted via AddSkillEffect
             //so only check the one Permanent
             foreach (ICardEffect cardEffect in thisPermanent.EffectList(EffectTiming.WhenPermanentWouldBeDeleted))
@@ -691,12 +703,7 @@ public class PermanentEffectRecord
         {
             if (checkEffects.CheckFlags(PermanentEffects.Evade) && cardEffect.EffectName == "Evade")
             {
-                Hashtable hashtable = new Hashtable()
-                {
-                    {"Permanents", new List<Permanent>() { thisPermanent }}
-                };
-
-                if (cardEffect.CanTrigger(hashtable))
+                if (cardEffect.CanTrigger(result.WouldBeDeletedNotBattleHashtable))
                 {
                     result.PermanentEffects |= PermanentEffects.Evade;
                 }
@@ -704,13 +711,7 @@ public class PermanentEffectRecord
 
             if (checkEffects.CheckFlags(PermanentEffects.Barrier) && cardEffect.EffectName == "Barrier")
             {
-                Hashtable hashtable = new Hashtable
-                {
-                    { "Permanents", new List<Permanent>() { thisPermanent } },
-                    { "battle", new IBattle(null, null, null) }
-                };
-
-                if (cardEffect.CanTrigger(hashtable))
+                if (cardEffect.CanTrigger(result.WouldBeDeletedInBattleHashtable))
                 {
                     result.PermanentEffects |= PermanentEffects.Barrier;
                 }
@@ -725,6 +726,20 @@ public class PermanentEffectRecord
             {
                 result.PermanentEffects |= PermanentEffects.Scapegoat;
             }
+
+            if (cardEffect.EffectName == "Decoy")//No CanTrigger check, so faster to just assign than to CheckFlags
+            {
+                result.PermanentEffects |= PermanentEffects.Decoy;
+            }
+
+            if (cardEffect.EffectName == "Armor Purge")
+            {
+                if (cardEffect.CanTrigger(result.WouldBeDeletedNotBattleHashtable))
+                {
+                    result.PermanentEffects |= PermanentEffects.ArmorPurge;
+                }
+            }
+
         }
 
         return result;
@@ -773,6 +788,8 @@ public enum PermanentEffects : uint
     Scapegoat = 524288,
     Vortex = 1048576,
     Unblockable = 2097152,
+    Decoy = 4194304,
+    ArmorPurge = 8388608,
 
     //Combinations used in the checker function logic. Be sure to update if any more are added above
     NoneTiming = Blocker | Jamming | Iceclad | Reboot | Rush | Collision | Unblockable,
@@ -782,9 +799,9 @@ public enum PermanentEffects : uint
     WhenRemoveFieldTiming = Guard,
     OnEndTurnTiming = Engage | Vortex,
     OnEnterFieldAnyoneTiming = Blitz,
-    WhenPermanentWouldBeDeletedTiming = Evade | Barrier | Partition | Scapegoat,
+    WhenPermanentWouldBeDeletedTiming = Evade | Barrier | Partition | Scapegoat | Decoy | ArmorPurge,
     OnDeclarationTiming = Mindlink,
-    All = Unblockable * 2 - 1//Highest * 2 - 1 is all currently used bits. Change the used value here if any more are added
+    All = ArmorPurge * 2 - 1//Highest * 2 - 1 is all currently used bits. Change the used value here if any more are added
 }
 
 public static class PermanentEffectFunctions

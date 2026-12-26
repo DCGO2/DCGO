@@ -112,6 +112,7 @@ public class FieldPermanentCard : MonoBehaviour
     public UnityAction<FieldPermanentCard> OnClickAction;
     public Permanent ThisPermanent { get; set; }
     public bool IsEffectPlaying { get; set; }
+    private static PermanentEffects CHECKED_KEYWORDS = PermanentEffects.Rush | PermanentEffects.Blocker | PermanentEffects.Iceclad;//Expand as Keyword Effects are added
 
     #region Keyword Effects
 
@@ -598,6 +599,9 @@ public class FieldPermanentCard : MonoBehaviour
                 }
             }
 
+            PermanentEffectRecord thisPermanentRecord = PermanentEffectRecord.GetPermanentEffects(ThisPermanent, CHECKED_KEYWORDS);
+            PermanentEffects thisPermanentEffects = thisPermanentRecord.PermanentEffects;
+
             //Summoning Sickness
             if (SummonSicknessObject != null)
             {
@@ -607,7 +611,7 @@ public class FieldPermanentCard : MonoBehaviour
                 {
                     if (GManager.instance.turnStateMachine.gameContext.TurnPlayer == ThisPermanent.TopCard.Owner)
                     {
-                        if (!ThisPermanent.HasRush)
+                        if (!thisPermanentEffects.CheckFlags(PermanentEffects.Rush))
                         {
                             if (ThisPermanent.TopCard.Owner.GetBattleAreaPermanents().Contains(ThisPermanent))
                             {
@@ -624,8 +628,8 @@ public class FieldPermanentCard : MonoBehaviour
             // Keyword Effects
             bool isDigimon = ThisPermanent.IsDigimon;
 
-            SetKeywordEffect(BlockerEffect, isDigimon && ThisPermanent.HasBlocker);
-            SetKeywordEffect(IceCladEffect, isDigimon && ThisPermanent.HasIceclad);
+            SetKeywordEffect(BlockerEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Blocker));
+            SetKeywordEffect(IceCladEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Iceclad));
             //SetKeywordEffect(ArmorPurgeEffect, isDigimon && ThisPermanent.HasArmorPurge);
             //SetKeywordEffect(BarrierEffect, isDigimon && ThisPermanent.HasBarrier);
             //SetKeywordEffect(CollisionEffect, isDigimon && ThisPermanent.HasCollision);
