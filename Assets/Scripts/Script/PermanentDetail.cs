@@ -106,43 +106,46 @@ public class PermanentDetail : MonoBehaviour
         }
         #endregion
 
+        PermanentEffectRecord permanentEffectRecord = PermanentEffectRecord.GetPermanentEffects(permanent, PermanentEffects.All ^ PermanentEffects.Retaliation ^ PermanentEffects.Alliance);//Get all effects except Retaliation and Alliance as those calculate count below
+        PermanentEffects permanentEffects = permanentEffectRecord.PermanentEffects;
+
         #region unblockable
-        if (permanent.IsUnblockable)
+        if (permanentEffects.CheckFlags(PermanentEffects.Unblockable))
         {
             effectString += $"- Unblockable\n";
         }
         #endregion
 
         #region blocker
-        if (permanent.HasBlocker)
+        if (permanentEffects.CheckFlags(PermanentEffects.Blocker))
         {
             effectString += $"- Blocker\n";
         }
         #endregion
 
         #region Pierce
-        if (permanent.HasPierce)
+        if (permanentEffects.CheckFlags(PermanentEffects.Piercing))
         {
             effectString += $"- Pierce\n";
         }
         #endregion
 
         #region Reboot
-        if (permanent.HasReboot)
+        if (permanentEffects.CheckFlags(PermanentEffects.Reboot))
         {
             effectString += $"- Reboot\n";
         }
         #endregion
 
         #region Evade
-        if (permanent.HasEvade)
+        if (permanentEffects.CheckFlags(PermanentEffects.Evade))
         {
             effectString += $"- Evade\n";
         }
         #endregion
 
         #region Rush
-        if (permanent.HasRush)
+        if (permanentEffects.CheckFlags(PermanentEffects.Rush))
         {
             effectString += $"- Rush\n";
         }
@@ -151,12 +154,16 @@ public class PermanentDetail : MonoBehaviour
         #region Alliance
         if (permanent.HasAlliance)
         {
-            effectString += $"- Alliance\n";
+            int max = permanent.AllianceCount;
+            for (int i = 0; i < max; i++)
+            {
+                effectString += $"- Alliance\n";
+            }
         }
         #endregion
 
         #region Barrier
-        if (permanent.HasBarrier)
+        if (permanentEffects.CheckFlags(PermanentEffects.Barrier))
         {
             effectString += $"- Barrier\n";
         }
@@ -165,7 +172,8 @@ public class PermanentDetail : MonoBehaviour
         #region Retaliation
         if (permanent.HasRetaliation)
         {
-            for (int i = 0; i < permanent.RetaliationCount; i++)
+            int max = permanent.RetaliationCount;
+            for (int i = 0; i < max; i++)
             {
                 effectString += $"- Retaliation\n";
             }
@@ -173,86 +181,100 @@ public class PermanentDetail : MonoBehaviour
         #endregion
 
         #region Jamming
-        if (permanent.HasJamming)
+        if (permanentEffects.CheckFlags(PermanentEffects.Jamming))
         {
             effectString += $"- Jamming\n";
         }
         #endregion
 
         #region Raid
-        if (permanent.HasRaid)
+        if (permanentEffects.CheckFlags(PermanentEffects.Raid))
         {
             effectString += $"- Raid\n";
         }
         #endregion
 
         #region Mind Link
-        if (permanent.HasMindLink)
+        if (permanentEffects.CheckFlags(PermanentEffects.Mindlink))
         {
             effectString += $"- Mind Link\n";
         }
         #endregion
 
         #region Fortitude
-        if (permanent.HasFortitude)
+        if (permanentEffects.CheckFlags(PermanentEffects.Fortitude))
         {
             effectString += $"- Fortitude\n";
         }
         #endregion
 
         #region Blitz
-        if (permanent.HasBlitz)
+        if (permanentEffects.CheckFlags(PermanentEffects.Blitz))
         {
             effectString += $"- Blitz\n";
         }
         #endregion
 
         #region Scapegoat
-        if (permanent.HasScapegoat)
+        if (permanentEffects.CheckFlags(PermanentEffects.Scapegoat))
         {
             effectString += $"- Scapegoat\n";
         }
         #endregion
 
         #region Collision
-        if (permanent.HasCollision)
+        if (permanentEffects.CheckFlags(PermanentEffects.Collision))
         {
             effectString += $"- Collision\n";
         }
         #endregion
 
         #region Partition
-        if (permanent.HasPartition)
+        if (permanentEffects.CheckFlags(PermanentEffects.Partition))
         {
             effectString += $"- Partition\n";
         }
         #endregion
 
         #region Ascension
-        if (permanent.HasAscension)
+        if (permanentEffects.CheckFlags(PermanentEffects.Ascension))
         {
             effectString += $"- Ascension\n";
         }
         #endregion
 
         #region Guard
-        if (permanent.HasGuard)
+        if (permanentEffects.CheckFlags(PermanentEffects.Guard))
         {
             effectString += $"- Guard\n";
         }
         #endregion
 
         #region Engage
-        if (permanent.HasEngage)
+        if (permanentEffects.CheckFlags(PermanentEffects.Engage))
         {
             effectString += $"- Engage\n";
         }
         #endregion
 
         #region Vortex
-        if (permanent.HasVortex)
+        if (permanentEffects.CheckFlags(PermanentEffects.Vortex))
         {
             effectString += $"- Vortex\n";
+        }
+        #endregion
+
+        #region Decoy
+        if (permanentEffects.CheckFlags(PermanentEffects.Decoy))
+        {
+            effectString += $"- Decoy\n";
+        }
+        #endregion
+
+        #region Armor Purge
+        if (permanentEffects.CheckFlags(PermanentEffects.ArmorPurge))
+        {
+            effectString += $"- Armor Purge\n";
         }
         #endregion
 

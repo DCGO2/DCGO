@@ -74,7 +74,7 @@ public partial class CardEffectFactory
     #region Static effect of [Scapegoat]
     public static ScapegoatClass ScapegoatStaticEffect(Func<Permanent, bool> permanentCondition, bool isInheritedEffect, CardSource card, Func<bool> condition)
     {
-        string effectName = "Scapegoat";
+        string effectName = "<Scapegoat>";
 
         ScapegoatClass scapegoateClass = new ScapegoatClass();
         scapegoateClass.SetUpICardEffect(effectName, CanUseCondition, card);

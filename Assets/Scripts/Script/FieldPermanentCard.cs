@@ -112,6 +112,21 @@ public class FieldPermanentCard : MonoBehaviour
     public UnityAction<FieldPermanentCard> OnClickAction;
     public Permanent ThisPermanent { get; set; }
     public bool IsEffectPlaying { get; set; }
+    private static PermanentEffects CHECKED_KEYWORDS
+        = PermanentEffects.Rush
+        | PermanentEffects.Blocker
+        | PermanentEffects.Iceclad
+        | PermanentEffects.ArmorPurge
+        | PermanentEffects.Barrier
+        | PermanentEffects.Collision
+        | PermanentEffects.Decoy
+        | PermanentEffects.Evade
+        | PermanentEffects.Fortitude
+        | PermanentEffects.Guard
+        | PermanentEffects.Jamming
+        | PermanentEffects.Piercing
+        | PermanentEffects.Retaliation
+        | PermanentEffects.Scapegoat;//Expand as Keyword Effects are added
 
     #region Keyword Effects
 
@@ -598,6 +613,9 @@ public class FieldPermanentCard : MonoBehaviour
                 }
             }
 
+            PermanentEffectRecord thisPermanentRecord = PermanentEffectRecord.GetPermanentEffects(ThisPermanent, CHECKED_KEYWORDS);
+            PermanentEffects thisPermanentEffects = thisPermanentRecord.PermanentEffects;
+
             //Summoning Sickness
             if (SummonSicknessObject != null)
             {
@@ -607,7 +625,7 @@ public class FieldPermanentCard : MonoBehaviour
                 {
                     if (GManager.instance.turnStateMachine.gameContext.TurnPlayer == ThisPermanent.TopCard.Owner)
                     {
-                        if (!ThisPermanent.HasRush)
+                        if (!thisPermanentEffects.CheckFlags(PermanentEffects.Rush))
                         {
                             if (ThisPermanent.TopCard.Owner.GetBattleAreaPermanents().Contains(ThisPermanent))
                             {
@@ -624,19 +642,19 @@ public class FieldPermanentCard : MonoBehaviour
             // Keyword Effects
             bool isDigimon = ThisPermanent.IsDigimon;
 
-            SetKeywordEffect(BlockerEffect, isDigimon && ThisPermanent.HasBlocker);
-            SetKeywordEffect(IceCladEffect, isDigimon && ThisPermanent.HasIceclad);
-            //SetKeywordEffect(ArmorPurgeEffect, isDigimon && ThisPermanent.HasArmorPurge);
-            //SetKeywordEffect(BarrierEffect, isDigimon && ThisPermanent.HasBarrier);
-            //SetKeywordEffect(CollisionEffect, isDigimon && ThisPermanent.HasCollision);
-            //SetKeywordEffect(DecoyEffect, isDigimon && ThisPermanent.HasDecoy);
-            //SetKeywordEffect(EvadeEffect, isDigimon && ThisPermanent.HasEvade);
-            //SetKeywordEffect(FortitudeEffect, isDigimon && ThisPermanent.HasFortitude);
-            //SetKeywordEffect(GuardEffect, isDigimon && ThisPermanent.HasGuard);
-            //SetKeywordEffect(JammingEffect, isDigimon && ThisPermanent.HasJamming);
-            //SetKeywordEffect(PiercingEffect, isDigimon && ThisPermanent.HasPierce);
-            //SetKeywordEffect(RetaliationEffect, isDigimon && ThisPermanent.HasRetaliation);
-            //SetKeywordEffect(ScapegoatEffect, isDigimon && ThisPermanent.HasScapegoat);
+            SetKeywordEffect(BlockerEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Blocker));
+            SetKeywordEffect(IceCladEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Iceclad));
+            // SetKeywordEffect(ArmorPurgeEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.ArmorPurge));
+            // SetKeywordEffect(BarrierEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Barrier));
+            // SetKeywordEffect(CollisionEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Collision));
+            // SetKeywordEffect(DecoyEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Decoy));
+            // SetKeywordEffect(EvadeEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Evade));
+            // SetKeywordEffect(FortitudeEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Fortitude));
+            // SetKeywordEffect(GuardEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Guard));
+            // SetKeywordEffect(JammingEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Jamming));
+            // SetKeywordEffect(PiercingEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Piercing));
+            // SetKeywordEffect(RetaliationEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Retaliation));
+            // SetKeywordEffect(ScapegoatEffect, isDigimon && thisPermanentEffects.CheckFlags(PermanentEffects.Scapegoat));
         }
     }
     #endregion
