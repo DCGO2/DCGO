@@ -10,7 +10,7 @@ public partial class CardEffectCommons
 
     public static IEnumerator BecomeDigimonForDigivolutionAttempt(
         Permanent targetPermanent,
-        int level,
+        int? level,
         CardColor? color,
         ICardEffect activateClass)
     {
@@ -50,28 +50,31 @@ public partial class CardEffectCommons
             timing: EffectTiming.None);
 
         // Change level
-        ChangePermanentLevelClass changePermanentLevelClass =
-            new ChangePermanentLevelClass();
-
-        changePermanentLevelClass.SetUpChangePermanentLevelClass(
-            (permanent, currentLevel) =>
-            {
-                if (permanent == targetPermanent && CanUseCondition())
+        if (level.HasValue)
+        {
+            ChangePermanentLevelClass changePermanentLevelClass =
+                new ChangePermanentLevelClass();
+    
+            changePermanentLevelClass.SetUpChangePermanentLevelClass(
+                (permanent, currentLevel) =>
                 {
-                    return level;
-                }
-
-                return currentLevel;
-            });
-
-        changePermanentLevelClass.SetIsOptionEffect(activateClass.IsOptionEffect);
-
-        AddEffectToPermanent(
-            targetPermanent: targetPermanent,
-            effectDuration: EffectDuration.UntilDigivolutionAttemptEnd,
-            card: card,
-            cardEffect: changePermanentLevelClass,
-            timing: EffectTiming.None);
+                    if (permanent == targetPermanent && CanUseCondition())
+                    {
+                        return level;
+                    }
+    
+                    return currentLevel;
+                });
+    
+            changePermanentLevelClass.SetIsOptionEffect(activateClass.IsOptionEffect);
+    
+            AddEffectToPermanent(
+                targetPermanent: targetPermanent,
+                effectDuration: EffectDuration.UntilDigivolutionAttemptEnd,
+                card: card,
+                cardEffect: changePermanentLevelClass,
+                timing: EffectTiming.None);
+        }
 
         // Change color only when specified
         if (color.HasValue)
