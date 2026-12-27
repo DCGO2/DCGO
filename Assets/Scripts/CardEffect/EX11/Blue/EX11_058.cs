@@ -137,7 +137,7 @@ namespace DCGO.CardEffects.EX11
                 {
                     return CardEffectCommons.IsExistOnBattleArea(card)
                         && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, OwnAquaDigimon)
-                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OwnAquaDigimon, requireWasDigimon: true));
+                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OwnAquaDigimon));
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

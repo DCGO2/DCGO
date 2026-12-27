@@ -90,7 +90,7 @@ namespace DCGO.CardEffects.EX9
                             }
                         }
                         return false;
-                    }, requireWasDigimon: true);
+                    });
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

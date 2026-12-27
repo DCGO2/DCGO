@@ -172,7 +172,7 @@ namespace DCGO.CardEffects.EX11
                 {
                     return CardEffectCommons.IsExistOnBattleArea(card)
                         && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, PermanentCondition)
-                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true));
+                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition));
                 }
 
                 bool PermanentCondition(Permanent permanent)

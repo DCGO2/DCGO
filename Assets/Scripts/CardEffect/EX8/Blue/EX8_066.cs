@@ -89,7 +89,7 @@ namespace DCGO.CardEffects.EX8
 
                 bool CanUseCondition(Hashtable hashtable)
                 {
-                    return (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, EnterFieldPermanent) || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, EnterFieldPermanent, requireWasDigimon: true))
+                    return (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, EnterFieldPermanent) || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, EnterFieldPermanent))
                         && CardEffectCommons.IsExistOnBattleArea(card);
                 }
 

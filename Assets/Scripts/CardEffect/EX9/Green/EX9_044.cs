@@ -448,7 +448,7 @@ namespace DCGO.CardEffects.EX9
                                 return true;
                             }
 
-                            if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentConditionWGEnterField, requireWasDigimon: true))
+                            if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentConditionWGEnterField))
                             {
                                 return true;
                             }

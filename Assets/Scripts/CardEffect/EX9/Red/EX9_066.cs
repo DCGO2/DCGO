@@ -121,7 +121,7 @@ namespace DCGO.CardEffects.EX9
                 {
                     return isExistOnField(card) &&
                            (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, EnterFieldDigimon) ||
-                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, EnterFieldDigimon, requireWasDigimon: true));
+                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, EnterFieldDigimon));
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)
