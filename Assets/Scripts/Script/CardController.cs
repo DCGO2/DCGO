@@ -1527,6 +1527,10 @@ public class PlayPermanentClass
                         }
                     }
 
+                    // At least one Jogress material must have been a Digimon.
+                    wasDigimonBeforeDigivolving = evoRootPermanents.Some(
+                        evoRootPermanent => evoRootPermanent.IsDigimon);
+
                     int targetFrameID = evoRootPermanents[0].PermanentFrame.FrameID;
 
                     foreach (Permanent evoRootPermanent in evoRootPermanents)
