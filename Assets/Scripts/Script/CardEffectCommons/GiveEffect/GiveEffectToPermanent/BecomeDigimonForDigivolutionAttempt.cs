@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using System;
@@ -12,7 +11,7 @@ public partial class CardEffectCommons
     public static IEnumerator BecomeDigimonForDigivolutionAttempt(
         Permanent targetPermanent,
         int level,
-        CardColor color,
+        CardColor? color,
         ICardEffect activateClass)
     {
         if (targetPermanent == null) yield break;
@@ -74,31 +73,34 @@ public partial class CardEffectCommons
             cardEffect: changePermanentLevelClass,
             timing: EffectTiming.None);
 
-        // Change color
-        ChangeCardColorClass changeCardColorClass =
-            new ChangeCardColorClass();
+        // Change color only when specified
+        if (color.HasValue)
+        {
+            ChangeCardColorClass changeCardColorClass =
+                new ChangeCardColorClass();
 
-        changeCardColorClass.SetUpChangeCardColorClass(
-            (cardSource, currentColors) =>
-            {
-                if (cardSource != null &&
-                    cardSource.PermanentOfThisCard() == targetPermanent &&
-                    CanUseCondition())
+            changeCardColorClass.SetUpChangeCardColorClass(
+                (cardSource, currentColors) =>
                 {
-                    return new List<CardColor> { color };
-                }
+                    if (cardSource != null &&
+                        cardSource.PermanentOfThisCard() == targetPermanent &&
+                        CanUseCondition())
+                    {
+                        return new List<CardColor> { color.Value };
+                    }
 
-                return currentColors;
-            });
+                    return currentColors;
+                });
 
-        changeCardColorClass.SetIsOptionEffect(activateClass.IsOptionEffect);
+            changeCardColorClass.SetIsOptionEffect(activateClass.IsOptionEffect);
 
-        AddEffectToPermanent(
-            targetPermanent: targetPermanent,
-            effectDuration: EffectDuration.UntilDigivolutionAttemptEnd,
-            card: card,
-            cardEffect: changeCardColorClass,
-            timing: EffectTiming.None);
+            AddEffectToPermanent(
+                targetPermanent: targetPermanent,
+                effectDuration: EffectDuration.UntilDigivolutionAttemptEnd,
+                card: card,
+                cardEffect: changeCardColorClass,
+                timing: EffectTiming.None);
+        }
 
         yield return null;
     }
