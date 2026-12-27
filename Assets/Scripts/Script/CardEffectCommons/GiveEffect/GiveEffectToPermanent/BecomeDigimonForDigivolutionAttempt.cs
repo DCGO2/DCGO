@@ -49,7 +49,7 @@ public partial class CardEffectCommons
             cardEffect: treatAsDigimonClass,
             timing: EffectTiming.None);
 
-        // Change level
+        // Change level only when specified
         if (level.HasValue)
         {
             ChangePermanentLevelClass changePermanentLevelClass =
