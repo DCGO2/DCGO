@@ -81,7 +81,7 @@ namespace DCGO.CardEffects.BT22
                 bool CanUseCondition(Hashtable hashtable)
                 {
                     return CardEffectCommons.IsExistOnField(card) &&
-                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, DigivolvingCondition);
+                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, DigivolvingCondition, requireWasDigimon: true);
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

@@ -125,7 +125,7 @@ namespace DCGO.CardEffects.P
                 {
                     return CardEffectCommons.IsExistOnBattleArea(card) &&
                            CardEffectCommons.IsOwnerTurn(card) &&
-                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, IsDigmonDigivolve);
+                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, IsDigmonDigivolve, requireWasDigimon: true);
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

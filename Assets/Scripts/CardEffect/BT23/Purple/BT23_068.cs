@@ -318,7 +318,7 @@ namespace DCGO.CardEffects.BT23
                 {
                     if (CardEffectCommons.IsExistOnBattleArea(card))
                     {
-                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, DigivolveToPermanentCondition, TrashRootCondition))
+                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, DigivolveToPermanentCondition, TrashRootCondition, requireWasDigimon: true))
                         {
                             return true;
                         }

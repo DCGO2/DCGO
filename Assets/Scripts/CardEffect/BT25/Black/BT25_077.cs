@@ -112,7 +112,7 @@ namespace DCGO.CardEffects.BT25
                 {
                     return CardEffectCommons.IsExistOnBattleArea(card)
                         && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, IsDigimonCondition)
-                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, IsDigimonCondition));
+                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, IsDigimonCondition, requireWasDigimon: true));
                 }
 
                 bool IsOptional(Hashtable hashtable)

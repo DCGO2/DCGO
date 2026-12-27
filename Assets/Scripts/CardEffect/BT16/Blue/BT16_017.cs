@@ -57,7 +57,7 @@ namespace DCGO.CardEffects.BT16
                            && CardEffectCommons.IsExistOnBattleArea(card)
                            && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, PermanentCondition)
                                || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable,
-                                   PermanentCondition));
+                                   PermanentCondition, requireWasDigimon: true));
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

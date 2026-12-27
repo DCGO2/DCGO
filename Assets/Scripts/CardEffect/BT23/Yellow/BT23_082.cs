@@ -37,7 +37,7 @@ namespace DCGO.CardEffects.BT23
                 bool CanUseCondition(Hashtable hashtable)
                 {
                     return CardEffectCommons.IsExistOnBattleArea(card)
-                        && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermamentCondition, null);
+                        && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermamentCondition, null, requireWasDigimon: true);
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

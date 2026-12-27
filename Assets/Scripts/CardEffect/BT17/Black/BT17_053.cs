@@ -46,7 +46,7 @@ namespace DCGO.CardEffects.BT17
                         if (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, OpponentPermanentCondition))
                             return true;
 
-                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OpponentPermanentCondition))
+                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OpponentPermanentCondition, requireWasDigimon: true))
                             return true;
                     }                    
 

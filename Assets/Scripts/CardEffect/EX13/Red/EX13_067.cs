@@ -43,7 +43,7 @@ namespace DCGO.CardEffects.EX13
                 {
                     return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass) &&
                            CardEffectCommons.IsOwnerTurn(card) &&
-                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition);
+                           CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true);
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

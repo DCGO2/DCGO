@@ -98,7 +98,7 @@ namespace DCGO.CardEffects.BT20
                         if (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, MyPlayedDigimonCondition))
                             return true;
 
-                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, MyPlayedDigimonCondition))
+                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, MyPlayedDigimonCondition, requireWasDigimon: true))
                             return true;
                     }
 

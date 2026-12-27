@@ -37,7 +37,7 @@ namespace DCGO.CardEffects.EX11
 
                 bool CanUseCondition(Hashtable hashtable)
                 {
-                    return CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition)
+                    return CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true)
                         && CardEffectCommons.IsOwnerTurn(card)
                         && CardEffectCommons.IsExistOnBattleArea(card);
                 }

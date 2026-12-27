@@ -58,7 +58,7 @@ namespace DCGO.CardEffects.BT22
                                 return true;
                             }
 
-                            if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentConditionNSoEnterField))
+                            if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentConditionNSoEnterField, requireWasDigimon: true))
                             {
                                 return true;
                             }

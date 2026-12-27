@@ -60,7 +60,7 @@ namespace DCGO.CardEffects.BT11
                 {
                     if (CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
                     && CardEffectCommons.IsOwnerTurn(card)
-                    && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition))
+                    && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true))
                     {
                         List<Permanent> permanents = CardEffectCommons.GetPlayedPermanentsFromEnterFieldHashtable(
                         hashtable: hashtable,

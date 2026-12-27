@@ -213,7 +213,7 @@ namespace DCGO.CardEffects.BT11
                             permanentCondition: PermanentCondition,
                             cardEffectCondition: cardEffect => cardEffect != null,
                             cardCondition: null)) ||
-                        (timing == EffectTiming.OnEnterFieldAnyone && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition));
+                        (timing == EffectTiming.OnEnterFieldAnyone && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true));
                 }
             }
             #endregion

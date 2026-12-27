@@ -34,7 +34,7 @@ namespace DCGO.CardEffects.EX7
                 {
                     return CardEffectCommons.IsExistOnTrashTrigger(card, activateClass)
                         && CardEffectCommons.IsOwnerTurn(card)
-                        && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition);
+                        && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true);
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)

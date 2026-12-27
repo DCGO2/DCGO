@@ -41,7 +41,7 @@ namespace DCGO.CardEffects.ST26
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
                         && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, OwnDigimonCondition)
-                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OwnDigimonCondition));
+                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OwnDigimonCondition, requireWasDigimon: true));
 
                 bool CanActivateCondition(Hashtable hashtable)
                 {

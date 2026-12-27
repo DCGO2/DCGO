@@ -63,7 +63,7 @@ namespace DCGO.CardEffects.BT27
                     => CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
                         && CardEffectCommons.IsOwnerTurn(card)
                         && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, OwnDigimonCondition)
-                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OwnDigimonCondition));
+                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, OwnDigimonCondition, requireWasDigimon: true));
 
                 bool CanActivateCondition(Hashtable hashtable)
                 {

@@ -220,7 +220,7 @@ namespace DCGO.CardEffects.EX6
                         if (CardEffectCommons.IsOwnerTurn(card))
                         {
                             if (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, PermanentCondition) ||
-                                CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition))
+                                CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, requireWasDigimon: true))
                             {
                                 return true;
                             }
