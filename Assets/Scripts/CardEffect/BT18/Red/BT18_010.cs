@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 
+// Bokomon
 namespace DCGO.CardEffects.BT18
 {
     public class BT18_010 : CEntity_Effect
@@ -10,7 +11,6 @@ namespace DCGO.CardEffects.BT18
             List<ICardEffect> cardEffects = new List<ICardEffect>();
 
             #region On Play
-
             if (timing == EffectTiming.OnEnterFieldAnyone)
             {
                 ActivateClass activateClass = new ActivateClass();
@@ -27,7 +27,8 @@ namespace DCGO.CardEffects.BT18
 
                 bool CanUseCondition(Hashtable hashtable)
                 {
-                    return CardEffectCommons.CanTriggerOnPlay(hashtable, card);
+                    return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
+                        && CardEffectCommons.CanTriggerOnPlay(hashtable, card);
                 }
 
                 bool CanSelectHybridCardCondition(CardSource cardSource)
@@ -42,8 +43,7 @@ namespace DCGO.CardEffects.BT18
 
                 bool CanActivateCondition(Hashtable hashtable)
                 {
-                    return CardEffectCommons.IsExistOnBattleAreaDigimon(card) &&
-                           card.Owner.LibraryCards.Count >= 1;
+                    return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass);
                 }
 
                 IEnumerator ActivateCoroutine(Hashtable hashtable)
@@ -72,7 +72,6 @@ namespace DCGO.CardEffects.BT18
                         ));
                 }
             }
-
             #endregion
 
             #region Your Turn
@@ -93,23 +92,9 @@ namespace DCGO.CardEffects.BT18
 
                 bool CanUseCondition(Hashtable hashtable)
                 {
-                    if (CardEffectCommons.IsExistOnBattleArea(card) && CardEffectCommons.IsOwnerTurn(card))
-                    {
-                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, DigivolveToPermanentCondition))
-                        {
-                            List<CardSource> evoRoots =
-                                CardEffectCommons.GetDigivolutionRootsFromEnterFieldHashtable(hashtable, DigivolveToPermanentCondition);
-                            
-                            return evoRoots != null && evoRoots.Some(DigivolveFromCardCondition);
-                        }
-                    }
-
-                    return false;
-                }
-                
-                bool DigivolveFromCardCondition(CardSource cardSource)
-                {
-                    return cardSource.IsDigimon || cardSource.IsTamer;
+                    return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
+                        && CardEffectCommons.IsOwnerTurn(card)
+                        && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, DigivolveToPermanentCondition, wasTamerOrDigimon: true);
                 }
                 
                 bool DigivolveToPermanentCondition(Permanent permanent)
@@ -120,15 +105,14 @@ namespace DCGO.CardEffects.BT18
                 
                 bool CanActivateCondition(Hashtable hashtable)
                 {
-                    return CardEffectCommons.IsExistOnBattleAreaDigimon(card);
+                    return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass);
                 }
 
                 IEnumerator ActivateCoroutine(Hashtable hashtable)
                 {
-                    yield return ContinuousController.instance.StartCoroutine(card.Owner.AddMemory(1, activateClass));
+                    if (card.Owner.CanAddMemory(activateClass)) yield return ContinuousController.instance.StartCoroutine(card.Owner.AddMemory(1, activateClass));
                 }
             }
-
             #endregion
 
             return cardEffects;

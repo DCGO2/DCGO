@@ -1,7 +1,5 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 
 // Greymon
 namespace DCGO.CardEffects.AD1
@@ -13,7 +11,6 @@ namespace DCGO.CardEffects.AD1
             List<ICardEffect> cardEffects = new List<ICardEffect>();
 
             #region Alternative Digivolve Condition
-
             if (timing == EffectTiming.None)
             {
                 static bool PermanentCondition(Permanent targetPermanent)
@@ -24,25 +21,30 @@ namespace DCGO.CardEffects.AD1
 
                 cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(level: 3, permanentCondition: PermanentCondition, digivolutionCost: 2, ignoreDigivolutionRequirement: false, card: card, condition: null));
             }
-
             #endregion
 
             #region Shared OP/WD
+            string SharedEffectName = "May recover 1 card with [Greymon]/[Garurumon]/[Omnimon] in its name from your trash.";
 
-            string SharedEffectName()
-            {
-                return "May recover 1 card with [Greymon]/[Garurumon]/[Omnimon] in its name from your trash.";
-            }
+            CardEffectFactory.ActivateClassesForSharedEffects
+                (ref cardEffects, timing, card,
+                    SharedEffectName,
+                    SharedActivateCoroutine,
+                    SharedEffectDescription,
+                    additionalActivateCondition: AdditionalActivateCondition,
+                    optional: false,
+                    isSkippable: true,
+                    onPlay: true,
+                    whenMoving: true);
 
             string SharedEffectDescription(string tag)
             {
                 return $"[{tag}] You may return 1 card with [Greymon], [Garurumon] or [Omnimon] in its name from your trash to the hand.";
             }
 
-            bool SharedCanActivateCondition(Hashtable hashtable)
+            bool AdditionalActivateCondition(Hashtable hashtable, ActivateClass activateClass)
             {
-                return CardEffectCommons.IsExistOnBattleArea(card)
-                    && CardEffectCommons.HasMatchConditionOwnersCardInTrash(card, CanSelectCardCondition);
+                return CardEffectCommons.HasMatchConditionOwnersCardInTrash(card, CanSelectCardCondition);
             }
 
             bool CanSelectCardCondition(CardSource cardsource)
@@ -76,64 +78,26 @@ namespace DCGO.CardEffects.AD1
 
                 yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
             }
-
-            #endregion
-
-            #region On Play
-
-            if (timing == EffectTiming.OnEnterFieldAnyone)
-            {
-                ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect(SharedEffectName(), CanUseCondition, card);
-                activateClass.SetUpActivateClass(SharedCanActivateCondition, (hash) => SharedActivateCoroutine(hash, activateClass), -1, false, SharedEffectDescription("On Play"));
-                cardEffects.Add(activateClass);
-
-                bool CanUseCondition(Hashtable hashtable)
-                {
-                    return CardEffectCommons.CanTriggerOnPlay(hashtable, card)
-                        && CardEffectCommons.IsExistOnBattleArea(card);
-                }
-            }
-
-            #endregion
-
-            #region When Digivolving
-
-            if (timing == EffectTiming.OnEnterFieldAnyone)
-            {
-                ActivateClass activateClass = new ActivateClass();
-                activateClass.SetUpICardEffect(SharedEffectName(), CanUseCondition, card);
-                activateClass.SetUpActivateClass(SharedCanActivateCondition, (hash) => SharedActivateCoroutine(hash, activateClass), -1, false, SharedEffectDescription("When Digivolving"));
-                cardEffects.Add(activateClass);
-
-                bool CanUseCondition(Hashtable hashtable)
-                {
-                    return CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card)
-                        && CardEffectCommons.IsExistOnBattleArea(card);
-                }
-            }
-
             #endregion
 
             #region All Turns
-
             if (timing == EffectTiming.OnEnterFieldAnyone)
             {
                 ActivateClass activateClass = new ActivateClass();
                 activateClass.SetUpICardEffect("May digivolve into a Digimon card with [Greymon] in its name in the hand for free.", CanUseCondition, card);
-                activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDiscription());
+                activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
                 cardEffects.Add(activateClass);
 
-                string EffectDiscription()
+                string EffectDescription()
                 {
                     return "[All Turns] When your Digimon or Tamers are played or digivolve, if any of them have [Garurumon] or [Tai Kamiya] in their names, this Digimon may digivolve into a Digimon card with [Greymon] in its name in the hand without paying the cost.";
                 }
 
                 bool CanUseCondition(Hashtable hashtable)
                 {
-                    return CardEffectCommons.IsExistOnBattleAreaDigimon(card)
+                    return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
                         && (CardEffectCommons.CanTriggerOnPermanentPlay(hashtable, TriggerRequirement)
-                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, TriggerRequirement));
+                            || CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, TriggerRequirement, wasTamerOrDigimon: true));
                 }
 
                 bool CanActivateCondition(Hashtable hashtable)
@@ -142,7 +106,7 @@ namespace DCGO.CardEffects.AD1
                         hashtable: hashtable,
                         rootCondition: null);
 
-                    return CardEffectCommons.IsExistOnBattleAreaDigimon(card)
+                    return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass)
                         && permanents != null
                         && permanents.Some(permanent => permanent.TopCard.ContainsCardName("Garurumon")
                             || permanent.TopCard.ContainsCardName("Tai Kamiya"));
@@ -175,16 +139,13 @@ namespace DCGO.CardEffects.AD1
                         successProcess: null));
                 }
             }
-
             #endregion
 
             #region ESS
-
             if (timing == EffectTiming.OnAllyAttack)
             {
                 cardEffects.Add(CardEffectFactory.RaidSelfEffect(isInheritedEffect: true, card: card, condition: null));
             }
-
             #endregion
 
             return cardEffects;

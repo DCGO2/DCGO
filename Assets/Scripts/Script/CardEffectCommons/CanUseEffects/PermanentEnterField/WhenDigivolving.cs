@@ -1,3 +1,4 @@
+
 using System.Collections;
 using System.Collections.Generic;
 using System;
@@ -7,10 +8,19 @@ using UnityEngine;
 public partial class CardEffectCommons
 {
     #region Can trigger [When Digivolving] effect
-    public static bool CanTriggerWhenDigivolving(Hashtable hashtable, CardSource card, Func<SelectCardEffect.Root, bool> rootCondition = null)
+
+    public static bool CanTriggerWhenDigivolving(
+        Hashtable hashtable,
+        CardSource card,
+        Func<SelectCardEffect.Root, bool> rootCondition = null)
     {
-        return CanTriggerOnEnterField(hashtable, card, true, rootCondition);
+        return CanTriggerOnEnterField(
+            hashtable,
+            card,
+            true,
+            rootCondition);
     }
+
     #endregion
 
     #region Can trigger "When permanent digivolves" effect
@@ -19,14 +29,20 @@ public partial class CardEffectCommons
         Hashtable hashtable,
         Func<Permanent, bool> permanentCondition,
         Func<SelectCardEffect.Root, bool> rootCondition = null,
-        bool requireWasDigimon = false)
+        bool wasTamer = false,
+        bool wasTamerOrDigimon = false)
     {
+        // These two options are mutually exclusive.
+        if (wasTamer && wasTamerOrDigimon)
+            return false;
+
         return CanTriggerOnPermanentEnterField(
             hashtable,
             permanentCondition,
             true,
             rootCondition,
-            requireWasDigimon);
+            wasTamer,
+            wasTamerOrDigimon);
     }
 
     #endregion
@@ -38,19 +54,22 @@ public partial class CardEffectCommons
         Func<Permanent, bool> permanentCondition,
         bool isEvolution,
         Func<SelectCardEffect.Root, bool> rootCondition = null,
-        bool requireWasDigimon = false)
+        bool wasTamer = false,
+        bool wasTamerOrDigimon = false)
     {
         bool IsEvolution = CardEffectCommons.IsEvolution(hashtable);
 
         if (IsEvolution == isEvolution)
         {
-            List<Hashtable> hashtables = GetHashtablesFromHashtable(hashtable);
+            List<Hashtable> hashtables =
+                GetHashtablesFromHashtable(hashtable);
 
             if (hashtables != null)
             {
                 foreach (Hashtable hashtable1 in hashtables)
                 {
-                    Permanent permanent = GetPermanentFromHashtable(hashtable1);
+                    Permanent permanent =
+                        GetPermanentFromHashtable(hashtable1);
 
                     if (permanent != null)
                     {
@@ -58,20 +77,54 @@ public partial class CardEffectCommons
                         {
                             if (permanentCondition(permanent))
                             {
-                                if (requireWasDigimon)
+                                // Check what the permanent was before digivolving.
+                                // Played permanents do not need this check.
+                                if (isEvolution)
                                 {
                                     bool wasDigimonBeforeDigivolving =
                                         hashtable1.ContainsKey("WasDigimonBeforeDigivolving")
                                         && hashtable1["WasDigimonBeforeDigivolving"] is bool
                                         && (bool)hashtable1["WasDigimonBeforeDigivolving"];
 
-                                    if (!wasDigimonBeforeDigivolving)
+                                    bool wasTamerBeforeDigivolving =
+                                        hashtable1.ContainsKey("WasTamerBeforeDigivolving")
+                                        && hashtable1["WasTamerBeforeDigivolving"] is bool
+                                        && (bool)hashtable1["WasTamerBeforeDigivolving"];
+
+                                    bool validPreviousType;
+
+                                    if (wasTamer)
+                                    {
+                                        // Tamer only.
+                                        validPreviousType =
+                                            wasTamerBeforeDigivolving;
+                                    }
+                                    else if (wasTamerOrDigimon)
+                                    {
+                                        // Either Tamer or Digimon.
+                                        validPreviousType =
+                                            wasTamerBeforeDigivolving
+                                            || wasDigimonBeforeDigivolving;
+                                    }
+                                    else
+                                    {
+                                        // Default: Digimon only.
+                                        validPreviousType =
+                                            wasDigimonBeforeDigivolving;
+                                    }
+
+                                    if (!validPreviousType)
                                         continue;
                                 }
 
-                                SelectCardEffect.Root root = GetRootFromHashtable(hashtable1);
+                                SelectCardEffect.Root root =
+                                    GetRootFromHashtable(hashtable1);
 
-                                if (rootCondition == null || rootCondition(root) || root == SelectCardEffect.Root.None)
+                                if (
+                                    rootCondition == null
+                                    || rootCondition(root)
+                                    || root == SelectCardEffect.Root.None
+                                )
                                 {
                                     return true;
                                 }
@@ -86,5 +139,4 @@ public partial class CardEffectCommons
     }
 
     #endregion
-
 }

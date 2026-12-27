@@ -60,7 +60,7 @@ public partial class CardEffectCommons
                 {
                     if (permanent == targetPermanent && CanUseCondition())
                     {
-                        return level;
+                        return level.Value;
                     }
     
                     return currentLevel;
