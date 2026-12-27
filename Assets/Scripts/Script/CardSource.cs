@@ -464,13 +464,19 @@ public class CardSource : MonoBehaviour
 
             #region the effects of permanents
 
-            GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
-                .Map(player => player.GetFieldPermanents())
-                .Flat()
-                .Map(permanent => permanent.EffectList(EffectTiming.None))
-                .Flat()
-                .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
-                .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            {
+                foreach (Permanent permanent in player.GetFieldPermanents())
+                {
+                    permanent.EffectList(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+
+                    permanent.EffectList_Added(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+                }
+            }
 
             #endregion
 
@@ -503,13 +509,19 @@ public class CardSource : MonoBehaviour
 
             #region the effects of permanents
 
-            GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
-                .Map(player => player.GetFieldPermanents())
-                .Flat()
-                .Map(permanent => permanent.EffectList(EffectTiming.None))
-                .Flat()
-                .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
-                .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            {
+                foreach (Permanent permanent in player.GetFieldPermanents())
+                {
+                    permanent.EffectList(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+
+                    permanent.EffectList_Added(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+                }
+            }
 
             #endregion
 

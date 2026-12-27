@@ -162,7 +162,9 @@ public partial class CardEffectCommons
                     {"Root", hashtableParam.Root},
                     {"oldLevels", hashtableParam.OldLevels.Clone()},
                     {"DigiXrosCount", hashtableParam.DigixrosCount},
-                    {"AssemblyCount", hashtableParam.AssemblyCount}
+                    {"AssemblyCount", hashtableParam.AssemblyCount},
+                    {"WasDigimonBeforeDigivolving", hashtableParam.WasDigimonBeforeDigivolving},
+                    {"WasTamerBeforeDigivolving", hashtableParam.WasTamerBeforeDigivolving}
                 };
 
                 return hashtableOfPermanent;
