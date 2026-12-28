@@ -3650,6 +3650,11 @@ public class Permanent
                 if (TopCard.IsFlipped)
                     return false;
 
+                if (AsADigimonDigivolutionContext.IsTreatedAsDigimon(this))
+                {
+                    return true;
+                }
+
                 if (TopCard.IsDigimon || TopCard.IsDigiEgg)
                 {
                     return true;

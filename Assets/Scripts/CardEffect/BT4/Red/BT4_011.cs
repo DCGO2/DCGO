@@ -28,7 +28,8 @@ public class BT4_011 : CEntity_Effect
                 ignoreDigivolutionRequirement: false,
                 card: card,
                 condition: Condition,
-                cardColor: CardColor.Red));
+                cardColor: CardColor.Red,
+                asADigimon: true));
         }
         #endregion
 

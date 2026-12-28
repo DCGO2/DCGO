@@ -541,6 +541,51 @@ public class CardSource : MonoBehaviour
 
     #endregion
 
+    #region As a Digimon for digivolution requirement
+
+    private List<Permanent> GetAsADigimonTargets(IEnumerable<Permanent> targetPermanents)
+    {
+        List<Permanent> result = new List<Permanent>();
+
+        if (targetPermanents == null)
+        {
+            return result;
+        }
+
+        List<AddDigivolutionRequirementClass> requirements = EffectList(EffectTiming.None)
+            .Filter(cardEffect =>
+                cardEffect is AddDigivolutionRequirementClass
+                && ((AddDigivolutionRequirementClass)cardEffect).AsADigimon
+                && cardEffect.CanUse(null))
+            .Map(cardEffect => (AddDigivolutionRequirementClass)cardEffect)
+            .ToList();
+
+        foreach (Permanent targetPermanent in targetPermanents)
+        {
+            if (targetPermanent == null || targetPermanent.TopCard == null)
+            {
+                continue;
+            }
+
+            foreach (AddDigivolutionRequirementClass requirement in requirements)
+            {
+                if (requirement.GetEvoCost(
+                    targetPermanent,
+                    this,
+                    CardEffectCommons.IgnoreRequirement.None,
+                    false) >= 0)
+                {
+                    result.Add(targetPermanent);
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    #endregion
+
     #region evoCosts
 
     public List<Func<Permanent, int>> EvoCosts(CardEffectCommons.IgnoreRequirement ignore, bool checkAvailability)
@@ -618,6 +663,27 @@ public class CardSource : MonoBehaviour
                         return -1;
                     }))
                     .ToList();
+
+        for (int i = 0; i < EvoCosts.Count; i++)
+        {
+            Func<Permanent, int> originalEvoCost = EvoCosts[i];
+
+            EvoCosts[i] = (targetPermanent) =>
+            {
+                List<Permanent> targets = GetAsADigimonTargets(
+                    new List<Permanent> { targetPermanent });
+
+                if (targets.Count > 0)
+                {
+                    using (AsADigimonDigivolutionContext.Begin(targets))
+                    {
+                        return originalEvoCost(targetPermanent);
+                    }
+                }
+
+                return originalEvoCost(targetPermanent);
+            };
+        }
 
         return EvoCosts;
     }
@@ -756,9 +822,40 @@ public class CardSource : MonoBehaviour
 
         #endregion
 
-        Cost = GetChangedCostItselef(Cost, root, targetPermanents, checkAvailability);
+        List<Permanent> asADigimonTargets =
+    GetAsADigimonTargets(targetPermanents);
 
-        Cost = GetChangedPayingCost(Cost, root, targetPermanents, checkAvailability);
+        if (asADigimonTargets.Count > 0)
+        {
+            using (AsADigimonDigivolutionContext.Begin(asADigimonTargets))
+            {
+                Cost = GetChangedCostItselef(
+                    Cost,
+                    root,
+                    targetPermanents,
+                    checkAvailability);
+
+                Cost = GetChangedPayingCost(
+                    Cost,
+                    root,
+                    targetPermanents,
+                    checkAvailability);
+            }
+        }
+        else
+        {
+            Cost = GetChangedCostItselef(
+                Cost,
+                root,
+                targetPermanents,
+                checkAvailability);
+
+            Cost = GetChangedPayingCost(
+                Cost,
+                root,
+                targetPermanents,
+                checkAvailability);
+        }
 
         if (Cost < 0)
         {
