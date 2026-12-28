@@ -164,6 +164,13 @@ public class MultipleSkills : MonoBehaviourPunCallbacks
             skillInfos_active = skillInfos_active.Filter(skillInfo => skillInfo != null && skillInfo.CardEffect != null
                 && skillInfo.CardEffect.CanActivate(skillInfo.Hashtable) && skillInfo.CardEffect.EffectSourceCard != null);
 
+            if (skillInfos_active.Count > 1
+            && skillInfos_active.Every(skillInfo =>
+                skillInfo.CardEffect.HashString == "SetMemoryTo3TamerEffect"))
+            {
+                skillInfos_active = skillInfos_active.Take(1).ToList();
+            }
+
             if (skillInfos_active.Count > 0)
             {
                 bool oldIsSecurityGlassBlue = player.securityObject.securityBreakGlass.IsBlueGlass && IsOnlyHandEffectStacked && IsOnlyOptionalEffectStacked && IsEachStackedEffectHasDistinctSourceCard;
