@@ -13,6 +13,7 @@ public partial class CardEffectFactory
         ActivateClass activateClass = new ActivateClass();
         activateClass.SetUpICardEffect("Set Memory to 3", CanUseCondition, card);
         activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDiscription());
+        activateClass.SetHashString("SetMemoryTo3TamerEffect");
 
         string EffectDiscription()
         {
