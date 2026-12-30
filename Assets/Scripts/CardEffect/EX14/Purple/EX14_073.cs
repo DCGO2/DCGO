@@ -66,28 +66,29 @@ namespace DCGO.CardEffects.EX14
                 IEnumerator ActivateCoroutine(Hashtable hashtable)
                 {
                     bool used = false;
-
-                    List<SelectionElement<int>> selectionElements = new List<SelectionElement<int>>();
-                    if (canDigivolvePermanents.Any())
+                    int selection = canDigivolveCreepymon ? 2 : 1;
+                    if (canDigivolvePermanents.Any() && canDigivolveCreepymon)
                     {
-                        selectionElements.Add(new(message: "Digivolve a digimon in play into a [Creepymon] text or [Wrath] trait in trash", value: 1, spriteIndex: 0));
-                    }
-                    if (canDigivolveCreepymon)
-                    {
-                        selectionElements.Add(new(message: "Digivolve this card into a [Creepymon] in trash", value: 2, spriteIndex: 0));
+                        List<SelectionElement<int>> selectionElements = new List<SelectionElement<int>>()
+                        {
+                            new(message: "Digivolve a digimon in play into a [Creepymon] text or [Wrath] trait in trash", value: 1, spriteIndex: 0),
+                            new(message: "Digivolve this card into a [Creepymon] in trash", value: 2, spriteIndex: 0),
+                            new(message: "Do not digivolve", value: 3, spriteIndex: 1)
+                        };
                         GManager.instance.hideCannotSelectObject.SetUpHideCannotSelectObject(new List<FieldPermanentCard>(){card.PermanentOfThisCard().ShowingPermanentCard}, false);
+
+                        GManager.instance.userSelectionManager.SetIntSelection(
+                            selectionElements: selectionElements,
+                            selectPlayer: card.Owner,
+                            selectPlayerMessage: "Will you digivolve?",
+                            notSelectPlayerMessage: "The opponent is choosing to digivolve.");
+
+                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
+
+                        GManager.instance.hideCannotSelectObject.Close();
+
+                        selection = GManager.instance.userSelectionManager.SelectedIntValue;
                     }
-                    selectionElements.Add(new(message: "Do not digivolve", value: 3, spriteIndex: 1));
-
-                    GManager.instance.userSelectionManager.SetIntSelection(
-                        selectionElements: selectionElements,
-                        selectPlayer: card.Owner,
-                        selectPlayerMessage: "Will you digivolve?",
-                        notSelectPlayerMessage: "The opponent is choosing to digivolve.");
-
-                    yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
-
-                    GManager.instance.hideCannotSelectObject.Close();
 
                     bool selecting = true;
 
@@ -99,7 +100,7 @@ namespace DCGO.CardEffects.EX14
                         yield return null;
                     }
 
-                    switch(GManager.instance.userSelectionManager.SelectedIntValue)
+                    switch(selection)
                     {
                         case 1:
                             while (selecting)//Stops if they noselect a permanant, or do select a digimon card to digivolve into, allows them to change their mind while looking through trash
@@ -115,7 +116,7 @@ namespace DCGO.CardEffects.EX14
                                     canEndNotMax: false,
                                     selectPermanentCoroutine: null,
                                     afterSelectPermanentCoroutine: AfterSelectPermanentCoroutine,
-                                    mode: SelectPermanentEffect.Mode.Bounce,
+                                    mode: SelectPermanentEffect.Mode.Custom,
                                     cardEffect: activateClass);
 
                                 selectPermanentEffect.SetUpCustomMessage("Select 1 Digimon to digivolve", "The opponent is selecting 1 Digimon to digivolve");

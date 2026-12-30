@@ -65,7 +65,8 @@ namespace DCGO.CardEffects.EX14
             {
                 ActivateClass activateClass = new ActivateClass();
                 activateClass.SetUpICardEffect("By botdecking this Tamer, you may play 1 [Lilithmon] or [Lust] trait Digimon for -2", CanUseCondition, card);
-                activateClass.SetUpActivateClass(null, ActivateCoroutine, -1, true, EffectDescription());
+                activateClass.SetUpActivateClass(null, ActivateCoroutine, -1, false, EffectDescription());
+                activateClass.SetIsSkippable(true);
                 cardEffects.Add(activateClass);
 
                 string EffectDescription()
@@ -77,8 +78,9 @@ namespace DCGO.CardEffects.EX14
 
                 bool CanSelectCardCondition(CardSource cardSource)
                 {
-                    return cardSource.EqualsCardName("Lilithmon")
-                        || (cardSource.IsDigimon && cardSource.EqualsTraits("Lust"));
+                    return cardSource.HasPlayCost
+                        && (cardSource.EqualsCardName("Lilithmon")
+                            || (cardSource.IsDigimon && cardSource.EqualsTraits("Lust")));
                 }
 
                 IEnumerator ActivateCoroutine(Hashtable hashtable)
