@@ -31,7 +31,8 @@ namespace DCGO.CardEffects.EX14
 
                 bool CanSelectCardCondition(CardSource cardSource)
                 {
-                    return cardSource.IsDigimon
+                    return cardSource.HasPlayCost
+                        && cardSource.IsDigimon
                         && cardSource.IsLevel3
                         && cardSource.EqualsTraits("Lust");
                 }
