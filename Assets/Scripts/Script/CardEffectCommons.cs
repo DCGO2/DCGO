@@ -888,6 +888,11 @@ public partial class CardEffectCommons
         if (activateClass == null) yield break;
         if (activateClass.EffectSourceCard == null) yield break;
 
+        if (reduceCostTuple.HasValue && reduceCostTuple.Value.reduceCost == 0)
+        {
+            reduceCostTuple = null;
+        }
+
         Player owner = targetPermanent.TopCard.Owner;
         SelectCardEffect.Root root = isHand ? SelectCardEffect.Root.Hand : SelectCardEffect.Root.Trash;
         bool ignoreDigivolutionRequirement = !ignoreRequirements.Equals(IgnoreRequirement.None) || ignoreDigivolutionRequirementFixedCost >= 0;//  ignoreDigivolutionRequirementFixedCost >= 0 || ignoreRequirements;
