@@ -1243,82 +1243,80 @@ public class CardSource : MonoBehaviour
 
     public bool CanPlayCardTargetFrame(FieldCardFrame frame, bool PayCost, ICardEffect cardEffect, SelectCardEffect.Root root = SelectCardEffect.Root.Hand, int fixedCost = -1, bool isBreedingArea = false, CardEffectCommons.IgnoreRequirement ignore = CardEffectCommons.IgnoreRequirement.None)
     {
-        bool isBattleAreaFrame = FieldCardFrame.isBattleAreaFrameID(frame.FrameID);
+        Permanent targetPermanent = frame.GetFramePermanent();
 
-        if (isBreedingArea)
-        {
-            if (isBattleAreaFrame)
-            {
-                return false;
-            }
-        }
+        List<Permanent> asADigimonTargets =
+            GetAsADigimonTargets(new List<Permanent> { targetPermanent });
 
-        if (PermanentOfThisCard() != null)
+        using (AsADigimonDigivolutionContext.Begin(asADigimonTargets))
         {
-            if (this == PermanentOfThisCard().TopCard)
+            bool isBattleAreaFrame = FieldCardFrame.isBattleAreaFrameID(frame.FrameID);
+
+            if (isBreedingArea)
             {
-                if (PermanentOfThisCard().HasNoDigivolutionCards)
+                if (isBattleAreaFrame)
                 {
                     return false;
                 }
             }
-        }
 
-        if (frame.player != Owner)
-        {
-            return false;
-        }
+            if (PermanentOfThisCard() != null)
+            {
+                if (this == PermanentOfThisCard().TopCard)
+                {
+                    if (PermanentOfThisCard().HasNoDigivolutionCards)
+                    {
+                        return false;
+                    }
+                }
+            }
 
-        if (PayCost && frame.GetFramePermanent() == null)
-        {
-            if (IsOption)
+            if (frame.player != Owner)
             {
                 return false;
             }
-            int cost = PayingCost(root, new List<Permanent>() { frame.GetFramePermanent() }, checkAvailability: true, FixedCost: fixedCost);
 
-            if (Owner.MaxMemoryCost < cost)
+            if (PayCost)
+            {
+                if (targetPermanent == null && IsOption)
+                {
+                    return false;
+                }
+
+                int cost = PayingCost(
+                    root,
+                    new List<Permanent>() { targetPermanent },
+                    checkAvailability: true,
+                    FixedCost: fixedCost);
+
+                if (Owner.MaxMemoryCost < cost)
+                {
+                    return false;
+                }
+            }
+
+            if (targetPermanent != null)
+            {
+                if (!CanEvolve(targetPermanent, true, ignore))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                if (!CanEnterField(cardEffect))
+                {
+                    return false;
+                }
+            }
+
+            if (!isBattleAreaFrame && targetPermanent == null && !isBreedingArea)
             {
                 return false;
             }
-        }
 
-        if (frame.GetFramePermanent() != null)
-        {
-            if (!CanEvolve(frame.GetFramePermanent(), true, ignore))
-            {
-                return false;
-            }
+            return true;
         }
-        else
-        {
-            if (!CanEnterField(cardEffect))
-            {
-                return false;
-            }
-        }
-
-        if (!isBattleAreaFrame && frame.GetFramePermanent() == null && !isBreedingArea)
-        {
-            return false;
-        }
-
-        /*if (IsDigiEgg)
-        {
-            if (isBattleAreaFrame)
-            {
-                return false;
-            }
-        }
-        else
-        {
-            if (!isBattleAreaFrame && frame.GetFramePermanent() == null && !isBreedingArea)
-            {
-                return false;
-            }
-        }*/
-
-        return true;
     }
 
     #endregion

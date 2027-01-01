@@ -19,12 +19,10 @@ public class CanNotDigivolveClass : ICardEffect, ICanNotDigivolveEffect
         {
             if (permanent.TopCard != null)
             {
-                if (_PermanentCondition != null && _CardCondition != null)
+                if ((_PermanentCondition == null || _PermanentCondition(permanent))
+                    && (_CardCondition == null || _CardCondition(cardSource)))
                 {
-                    if (_PermanentCondition(permanent) && _CardCondition(cardSource))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
         }
