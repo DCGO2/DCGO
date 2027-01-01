@@ -79,7 +79,7 @@ namespace DCGO.CardEffects.BT27
                         targetPermanent: card.PermanentOfThisCard(),
                         cardCondition: DigivolveCardCondition,
                         payCost: true,
-                        reduceCostTuple: OpponentDigimonAndTamerCount() >= 1 ? (reduceCost: OpponentDigimonAndTamerCount(), reduceCostCardCondition: null) : null,
+                        reduceCostTuple: OpponentDigimonAndTamerCount() > 0 ? (reduceCost: OpponentDigimonAndTamerCount(), reduceCostCardCondition: null) : null,
                         fixedCostTuple: null,
                         ignoreDigivolutionRequirementFixedCost: -1,
                         isHand: true,
