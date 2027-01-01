@@ -47,6 +47,10 @@ public partial class CardEffectCommons
             case EffectDuration.UntilNextUntap:
                 targetPermanent.UntilNextUntapEffects.Add(getCardEffect);
                 break;
+
+            case EffectDuration.UntilDigivolutionAttemptEnd:
+                targetPermanent.UntilDigivolutionAttemptEndEffects.Add(getCardEffect);
+                break;
         }
     }
 

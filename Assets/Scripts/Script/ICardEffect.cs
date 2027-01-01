@@ -1009,6 +1009,7 @@ public enum EffectDuration
     UntilOwnerActivePhase,
     UntilCalculateFixedCost,
     UntilNextUntap,
+    UntilDigivolutionAttemptEnd,
 }
 
 #endregion

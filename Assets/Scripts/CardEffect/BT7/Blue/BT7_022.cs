@@ -1,17 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using System.Linq;
-using Photon;
-using System;
-using Photon.Pun;
 
+// KendoGarurumon
 public class BT7_022 : CEntity_Effect
 {
     public override List<ICardEffect> CardEffects(EffectTiming timing, CardSource card)
     {
         List<ICardEffect> cardEffects = new List<ICardEffect>();
 
+        #region Alternate Digivolution Condition - Blue Tamer
         if (timing == EffectTiming.None)
         {
             bool Condition()
@@ -21,40 +19,110 @@ public class BT7_022 : CEntity_Effect
 
             bool PermanentCondition(Permanent targetPermanent)
             {
-                return targetPermanent.TopCard.CardColors.Contains(CardColor.Blue) && targetPermanent.IsTamer;
+                return targetPermanent.IsTamer;
             }
 
-            cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(permanentCondition: PermanentCondition, digivolutionCost: 2, ignoreDigivolutionRequirement: false, card: card, condition: Condition));
+            cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(
+                permanentCondition: PermanentCondition,
+                digivolutionCost: 2,
+                ignoreDigivolutionRequirement: false,
+                card: card,
+                condition: Condition,
+                cardColor: CardColor.Blue,
+                asADigimon: true));
         }
+        #endregion
 
+        #region Treat this Tamer as a level 3 blue Digimon for this digivolution attempt
+        if (timing == EffectTiming.BeforePayCost)
+        {
+            bool CanUseCondition(Hashtable hashtable)
+            {
+                if (CardEffectCommons.IsExistOnHand(card))
+                {
+                    bool PermanentCondition(Permanent targetPermanent)
+                    {
+                        return targetPermanent.IsTamer;
+                    }
+
+                    bool CardCondition(CardSource cardSource)
+                    {
+                        return cardSource == card;
+                    }
+
+                    return CardEffectCommons.CanTriggerWhenPermanentWouldDigivolve(
+                        hashtable,
+                        PermanentCondition,
+                        CardCondition);
+                }
+
+                return false;
+            }
+
+            ActivateClass activateClass = new ActivateClass();
+
+            activateClass.SetUpICardEffect(
+                "Treat this Tamer as a level 3 blue Digimon for this digivolution attempt",
+                CanUseCondition,
+                card);
+
+            activateClass.SetUpActivateClass(
+                null,
+                ActivateCoroutine,
+                -1,
+                false,
+                "");
+
+            activateClass.SetIsBackgroundProcess(true);
+
+            IEnumerator ActivateCoroutine(Hashtable hashtable)
+            {
+                List<Permanent> targetPermanents =
+                    CardEffectCommons.GetPermanentsFromHashtable(hashtable);
+
+                if (targetPermanents == null || targetPermanents.Count == 0)
+                    yield break;
+
+                Permanent targetPermanent = targetPermanents.FirstOrDefault(
+                    permanent => permanent != null && permanent.IsTamer);
+
+                if (targetPermanent == null)
+                    yield break;
+
+                yield return CardEffectCommons.BecomeDigimonForDigivolutionAttempt(
+                    targetPermanent: targetPermanent,
+                    level: 3,
+                    color: CardColor.Blue,
+                    activateClass: activateClass);
+            }
+
+            cardEffects.Add(activateClass);
+        }
+        #endregion
+
+        #region When Digivolving
         if (timing == EffectTiming.OnEnterFieldAnyone)
         {
             ActivateClass activateClass = new ActivateClass();
             activateClass.SetUpICardEffect("This Digimon gains Jamming", CanUseCondition, card);
-            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDiscription());
+            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
             cardEffects.Add(activateClass);
 
-            string EffectDiscription()
+            string EffectDescription()
             {
                 return "[When Digivolving] If a card with [Hybrid] in its traits or [Koji Minamoto] is in this Digimon's digivolution cards, this Digimon gains <Jamming> for the turn. (This Digimon can't be deleted in battles against Security Digimon.)";
             }
 
             bool CanUseCondition(Hashtable hashtable)
             {
-                return CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card);
+                return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
+                    && CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card);
             }
 
             bool CanActivateCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.IsExistOnBattleArea(card))
-                {
-                    if (card.PermanentOfThisCard().DigivolutionCards.Count((cardSource) => cardSource.CardTraits.Contains("Hybrid") || cardSource.CardNames.Contains("Koji Minamoto") || cardSource.CardNames.Contains("KojiMinamoto")) >= 1)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
+                return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass)
+                    && card.PermanentOfThisCard().DigivolutionCards.Count((cardSource) => cardSource.EqualsTraits("Hybrid") || cardSource.EqualsCardName("Koji Minamoto")) >= 1;
             }
 
             IEnumerator ActivateCoroutine(Hashtable _hashtable)
@@ -62,6 +130,7 @@ public class BT7_022 : CEntity_Effect
                 yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.GainJamming(targetPermanent: card.PermanentOfThisCard(), effectDuration: EffectDuration.UntilEachTurnEnd, activateClass: activateClass));
             }
         }
+        #endregion
 
         return cardEffects;
     }

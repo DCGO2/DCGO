@@ -464,13 +464,19 @@ public class CardSource : MonoBehaviour
 
             #region the effects of permanents
 
-            GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
-                .Map(player => player.GetFieldPermanents())
-                .Flat()
-                .Map(permanent => permanent.EffectList(EffectTiming.None))
-                .Flat()
-                .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
-                .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            {
+                foreach (Permanent permanent in player.GetFieldPermanents())
+                {
+                    permanent.EffectList(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+
+                    permanent.EffectList_Added(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+                }
+            }
 
             #endregion
 
@@ -503,13 +509,19 @@ public class CardSource : MonoBehaviour
 
             #region the effects of permanents
 
-            GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer
-                .Map(player => player.GetFieldPermanents())
-                .Flat()
-                .Map(permanent => permanent.EffectList(EffectTiming.None))
-                .Flat()
-                .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
-                .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+            foreach (Player player in GManager.instance.turnStateMachine.gameContext.Players_ForTurnPlayer)
+            {
+                foreach (Permanent permanent in player.GetFieldPermanents())
+                {
+                    permanent.EffectList(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+
+                    permanent.EffectList_Added(EffectTiming.None)
+                        .Filter(cardEffect => cardEffect is IChangeCardColorEffect && cardEffect.CanUse(null))
+                        .ForEach(cardEffect => cardColors = ((IChangeCardColorEffect)cardEffect).GetCardColors(cardColors, this));
+                }
+            }
 
             #endregion
 
@@ -527,6 +539,55 @@ public class CardSource : MonoBehaviour
 
     public List<EvoCost> BaseEvoCostsFromEntity => _cEntity_Base.EvoCosts;
 
+    #endregion
+
+    #region As a Digimon for digivolution requirement
+
+    private List<Permanent> GetAsADigimonTargets(IEnumerable<Permanent> targetPermanents)
+    {
+        List<Permanent> result = new List<Permanent>();
+
+        if (targetPermanents == null)
+        {
+            return result;
+        }
+
+        List<ICardEffect> effects = new List<ICardEffect>();
+
+        effects.AddRange(EffectList(EffectTiming.None));
+        effects.AddRange(Owner.EffectList(EffectTiming.None));
+
+        List<AddDigivolutionRequirementClass> requirements = effects
+            .Filter(cardEffect =>
+                cardEffect is AddDigivolutionRequirementClass
+                && ((AddDigivolutionRequirementClass)cardEffect).AsADigimon
+                && cardEffect.CanUse(null))
+            .Map(cardEffect => (AddDigivolutionRequirementClass)cardEffect)
+            .ToList();
+
+        foreach (Permanent targetPermanent in targetPermanents)
+        {
+            if (targetPermanent == null || targetPermanent.TopCard == null)
+            {
+                continue;
+            }
+
+            foreach (AddDigivolutionRequirementClass requirement in requirements)
+            {
+                if (requirement.GetEvoCost(
+                    targetPermanent,
+                    this,
+                    CardEffectCommons.IgnoreRequirement.None,
+                    false) >= 0)
+                {
+                    result.Add(targetPermanent);
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }
     #endregion
 
     #region evoCosts
@@ -606,6 +667,27 @@ public class CardSource : MonoBehaviour
                         return -1;
                     }))
                     .ToList();
+
+        for (int i = 0; i < EvoCosts.Count; i++)
+        {
+            Func<Permanent, int> originalEvoCost = EvoCosts[i];
+
+            EvoCosts[i] = (targetPermanent) =>
+            {
+                List<Permanent> targets = GetAsADigimonTargets(
+                    new List<Permanent> { targetPermanent });
+
+                if (targets.Count > 0)
+                {
+                    using (AsADigimonDigivolutionContext.Begin(targets))
+                    {
+                        return originalEvoCost(targetPermanent);
+                    }
+                }
+
+                return originalEvoCost(targetPermanent);
+            };
+        }
 
         return EvoCosts;
     }
@@ -744,9 +826,40 @@ public class CardSource : MonoBehaviour
 
         #endregion
 
-        Cost = GetChangedCostItselef(Cost, root, targetPermanents, checkAvailability);
+        List<Permanent> asADigimonTargets =
+    GetAsADigimonTargets(targetPermanents);
 
-        Cost = GetChangedPayingCost(Cost, root, targetPermanents, checkAvailability);
+        if (asADigimonTargets.Count > 0)
+        {
+            using (AsADigimonDigivolutionContext.Begin(asADigimonTargets))
+            {
+                Cost = GetChangedCostItselef(
+                    Cost,
+                    root,
+                    targetPermanents,
+                    checkAvailability);
+
+                Cost = GetChangedPayingCost(
+                    Cost,
+                    root,
+                    targetPermanents,
+                    checkAvailability);
+            }
+        }
+        else
+        {
+            Cost = GetChangedCostItselef(
+                Cost,
+                root,
+                targetPermanents,
+                checkAvailability);
+
+            Cost = GetChangedPayingCost(
+                Cost,
+                root,
+                targetPermanents,
+                checkAvailability);
+        }
 
         if (Cost < 0)
         {
@@ -1134,82 +1247,80 @@ public class CardSource : MonoBehaviour
 
     public bool CanPlayCardTargetFrame(FieldCardFrame frame, bool PayCost, ICardEffect cardEffect, SelectCardEffect.Root root = SelectCardEffect.Root.Hand, int fixedCost = -1, bool isBreedingArea = false, CardEffectCommons.IgnoreRequirement ignore = CardEffectCommons.IgnoreRequirement.None)
     {
-        bool isBattleAreaFrame = FieldCardFrame.isBattleAreaFrameID(frame.FrameID);
+        Permanent targetPermanent = frame.GetFramePermanent();
 
-        if (isBreedingArea)
-        {
-            if (isBattleAreaFrame)
-            {
-                return false;
-            }
-        }
+        List<Permanent> asADigimonTargets =
+            GetAsADigimonTargets(new List<Permanent> { targetPermanent });
 
-        if (PermanentOfThisCard() != null)
+        using (AsADigimonDigivolutionContext.Begin(asADigimonTargets))
         {
-            if (this == PermanentOfThisCard().TopCard)
+            bool isBattleAreaFrame = FieldCardFrame.isBattleAreaFrameID(frame.FrameID);
+
+            if (isBreedingArea)
             {
-                if (PermanentOfThisCard().HasNoDigivolutionCards)
+                if (isBattleAreaFrame)
                 {
                     return false;
                 }
             }
-        }
 
-        if (frame.player != Owner)
-        {
-            return false;
-        }
+            if (PermanentOfThisCard() != null)
+            {
+                if (this == PermanentOfThisCard().TopCard)
+                {
+                    if (PermanentOfThisCard().HasNoDigivolutionCards)
+                    {
+                        return false;
+                    }
+                }
+            }
 
-        if (PayCost && frame.GetFramePermanent() == null)
-        {
-            if (IsOption)
+            if (frame.player != Owner)
             {
                 return false;
             }
-            int cost = PayingCost(root, new List<Permanent>() { frame.GetFramePermanent() }, checkAvailability: true, FixedCost: fixedCost);
 
-            if (Owner.MaxMemoryCost < cost)
+            if (PayCost)
+            {
+                if (targetPermanent == null && IsOption)
+                {
+                    return false;
+                }
+
+                int cost = PayingCost(
+                    root,
+                    new List<Permanent>() { targetPermanent },
+                    checkAvailability: true,
+                    FixedCost: fixedCost);
+
+                if (Owner.MaxMemoryCost < cost)
+                {
+                    return false;
+                }
+            }
+
+            if (targetPermanent != null)
+            {
+                if (!CanEvolve(targetPermanent, true, ignore))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                if (!CanEnterField(cardEffect))
+                {
+                    return false;
+                }
+            }
+
+            if (!isBattleAreaFrame && targetPermanent == null && !isBreedingArea)
             {
                 return false;
             }
-        }
 
-        if (frame.GetFramePermanent() != null)
-        {
-            if (!CanEvolve(frame.GetFramePermanent(), true, ignore))
-            {
-                return false;
-            }
+            return true;
         }
-        else
-        {
-            if (!CanEnterField(cardEffect))
-            {
-                return false;
-            }
-        }
-
-        if (!isBattleAreaFrame && frame.GetFramePermanent() == null && !isBreedingArea)
-        {
-            return false;
-        }
-
-        /*if (IsDigiEgg)
-        {
-            if (isBattleAreaFrame)
-            {
-                return false;
-            }
-        }
-        else
-        {
-            if (!isBattleAreaFrame && frame.GetFramePermanent() == null && !isBreedingArea)
-            {
-                return false;
-            }
-        }*/
-
-        return true;
     }
 
     #endregion

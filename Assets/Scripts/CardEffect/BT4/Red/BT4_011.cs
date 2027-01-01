@@ -1,20 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using System.Linq;
-using Photon;
-using System;
-using Photon.Pun;
 
-
+// Agunimon
 public class BT4_011 : CEntity_Effect
 {
     public override List<ICardEffect> CardEffects(EffectTiming timing, CardSource card)
     {
         List<ICardEffect> cardEffects = new List<ICardEffect>();
 
-        List<Func<EffectTiming, ICardEffect>> getCardEffects = new List<Func<EffectTiming, ICardEffect>>();
-
+        #region Alternate Digivolution Condition - Red Tamer
         if (timing == EffectTiming.None)
         {
             bool Condition()
@@ -24,27 +19,30 @@ public class BT4_011 : CEntity_Effect
 
             bool PermanentCondition(Permanent targetPermanent)
             {
-                return targetPermanent.TopCard.CardColors.Contains(CardColor.Red) && targetPermanent.IsTamer;
+                return targetPermanent.IsTamer;
             }
 
-            cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(permanentCondition: PermanentCondition, digivolutionCost: 2, ignoreDigivolutionRequirement: false, card: card, condition: Condition));
+            cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(
+                permanentCondition: PermanentCondition,
+                digivolutionCost: 2,
+                ignoreDigivolutionRequirement: false,
+                card: card,
+                condition: Condition,
+                cardColor: CardColor.Red,
+                asADigimon: true));
         }
+        #endregion
 
-        if(timing == EffectTiming.BeforePayCost)
+        #region Treat this Tamer as a level 3 red Digimon for this digivolution attempt
+        if (timing == EffectTiming.BeforePayCost)
         {
-            ActivateClass activateClass = new ActivateClass();
-            activateClass.SetUpICardEffect("Trash your Security to reduce digivolution cost", CanUseCondition, card);
-            activateClass.SetUpActivateClass(null, ActivateCoroutine, -1, false, "");
-            activateClass.SetIsBackgroundProcess(true);
-            cardEffects.Add(activateClass);
-
             bool CanUseCondition(Hashtable hashtable)
             {
                 if (CardEffectCommons.IsExistOnHand(card))
                 {
                     bool PermanentCondition(Permanent targetPermanent)
                     {
-                        return targetPermanent.TopCard.CardColors.Contains(CardColor.Red) && targetPermanent.IsTamer;
+                        return targetPermanent.IsTamer;
                     }
 
                     bool CardCondition(CardSource cardSource)
@@ -52,96 +50,55 @@ public class BT4_011 : CEntity_Effect
                         return cardSource == card;
                     }
 
-                    if (CardEffectCommons.CanTriggerWhenPermanentWouldDigivolve(hashtable, PermanentCondition, CardCondition))
-                    {
-                        return true;
-                    }
+                    return CardEffectCommons.CanTriggerWhenPermanentWouldDigivolve(
+                        hashtable,
+                        PermanentCondition,
+                        CardCondition);
                 }
 
                 return false;
             }
 
-            IEnumerator ActivateCoroutine(Hashtable _hashtable)
+            ActivateClass activateClass = new ActivateClass();
+
+            activateClass.SetUpICardEffect(
+                "Treat this Tamer as a level 3 red Digimon for this digivolution attempt",
+                CanUseCondition,
+                card);
+
+            activateClass.SetUpActivateClass(
+                null,
+                ActivateCoroutine,
+                -1,
+                false,
+                "");
+
+            activateClass.SetIsBackgroundProcess(true);
+
+            IEnumerator ActivateCoroutine(Hashtable hashtable)
             {
-                Permanent selectedPermanent = CardEffectCommons.GetPermanentsFromHashtable(_hashtable)[0];
+                List<Permanent> targetPermanents =
+                    CardEffectCommons.GetPermanentsFromHashtable(hashtable);
 
-                bool CanUseChangeCondition(Hashtable ccHashtable)
-                {
-                    if (selectedPermanent.TopCard != null)
-                    {
-                        if (card.Owner.GetBattleAreaPermanents().Contains(selectedPermanent))
-                        {
-                            if (card == selectedPermanent.TopCard)
-                            {
-                                return true;
-                            }
-                        }
-                    }
+                if (targetPermanents == null || targetPermanents.Count == 0)
+                    yield break;
 
-                    return false;
-                }
+                Permanent targetPermanent = targetPermanents.FirstOrDefault(
+                    permanent => permanent != null && permanent.IsTamer);
 
+                if (targetPermanent == null)
+                    yield break;
 
-                ChangePermanentLevelClass changePermanentLevelClass = new ChangePermanentLevelClass();
-                changePermanentLevelClass.SetUpICardEffect($"Treated as level 3", CanUseChangeCondition, card);
-                changePermanentLevelClass.SetUpChangePermanentLevelClass(GetLevel: GetLevel);
-                changePermanentLevelClass.SetNotShowUI(true);
-
-                int GetLevel(Permanent permanent, int level)
-                {
-                    if (selectedPermanent.TopCard != null)
-                    {
-                        if (permanent == selectedPermanent)
-                        {
-                            level = 3;
-                        }
-                    }
-
-                    return level;
-                }
-
-
-                TreatAsDigimonClass treatAsDigimonClass = new TreatAsDigimonClass();
-                treatAsDigimonClass.SetUpICardEffect($"Treated as Digimon", CanUseChangeCondition, card);
-                treatAsDigimonClass.SetUpTreatAsDigimonClass(
-                    permanentCondition: PermanentCondition);
-                treatAsDigimonClass.SetNotShowUI(true);
-
-                bool PermanentCondition(Permanent permanent)
-                {
-                    if (selectedPermanent.TopCard != null)
-                    {
-                        if (permanent == selectedPermanent)
-                        {
-                            return true;
-                        }
-                    }
-
-                    return false;
-                }
-
-
-                DontHaveDPClass dontHaveDPClass = new DontHaveDPClass();
-                dontHaveDPClass.SetUpICardEffect("Don't have DP", CanUseChangeCondition, card);
-                dontHaveDPClass.SetUpDontHaveDPClass(PermanentCondition: PermanentCondition);
-                dontHaveDPClass.SetNotShowUI(true);
-
-               getCardEffects =
-                    new List<Func<EffectTiming, ICardEffect>>()
-                    {
-                                                _ => changePermanentLevelClass,
-                                                _ => treatAsDigimonClass,
-                                                _ => dontHaveDPClass,
-                    };
-
-                foreach (Func<EffectTiming, ICardEffect> getCardEffect in getCardEffects)
-                {
-                   card.Owner.UntilCalculateFixedCostEffect.Add(getCardEffect);
-                }
-
-                yield return null;
+                yield return CardEffectCommons.BecomeDigimonForDigivolutionAttempt(
+                    targetPermanent: targetPermanent,
+                    level: 3,
+                    color: CardColor.Red,
+                    activateClass: activateClass);
             }
+
+            cardEffects.Add(activateClass);
         }
+        #endregion
 
         return cardEffects;
     }

@@ -77,6 +77,17 @@ public class Permanent
                                 }
                             }
                         }
+
+                        foreach (ICardEffect cardEffect in permanent.EffectList_Added(EffectTiming.None))
+                        {
+                            if (cardEffect is IChangePermanentLevelEffect)
+                            {
+                                if (cardEffect.CanUse(null))
+                                {
+                                    Level = ((IChangePermanentLevelEffect)cardEffect).GetPermanentLevel(Level, this);
+                                }
+                            }
+                        }
                         #endregion
                     }
 
@@ -1514,6 +1525,16 @@ public class Permanent
                 }
             }
 
+            foreach (Func<EffectTiming, ICardEffect> GetCardEffect in UntilDigivolutionAttemptEndEffects)
+            {
+                ICardEffect cardEffect = GetCardEffect(timing);
+
+                if (cardEffect != null)
+                {
+                    _EffectList.Add(cardEffect);
+                }
+            }
+
             foreach (Func<EffectTiming, ICardEffect> GetCardEffect in PermanentEffects)
             {
                 ICardEffect cardEffect = GetCardEffect(timing);
@@ -1662,6 +1683,11 @@ public class Permanent
 
     #region 次にアンタップする時に消える効果
     public List<Func<EffectTiming, ICardEffect>> UntilNextUntapEffects = new List<Func<EffectTiming, ICardEffect>>();
+    #endregion
+
+    #region Effects until digivolution attempt ends
+    public List<Func<EffectTiming, ICardEffect>> UntilDigivolutionAttemptEndEffects
+        = new List<Func<EffectTiming, ICardEffect>>();
     #endregion
 
     #region 場を離れるまで残る効果
@@ -3623,6 +3649,11 @@ public class Permanent
             {
                 if (TopCard.IsFlipped)
                     return false;
+
+                if (AsADigimonDigivolutionContext.IsTreatedAsDigimon(this))
+                {
+                    return true;
+                }
 
                 if (TopCard.IsDigimon || TopCard.IsDigiEgg)
                 {

@@ -1,17 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using System.Linq;
-using Photon;
-using System;
-using Photon.Pun;
 
+// MetalKabuterimon
 public class BT7_047 : CEntity_Effect
 {
     public override List<ICardEffect> CardEffects(EffectTiming timing, CardSource card)
     {
         List<ICardEffect> cardEffects = new List<ICardEffect>();
 
+        #region Alternate Digivolution Condition - Green Tamer
         if (timing == EffectTiming.None)
         {
             bool Condition()
@@ -21,80 +19,142 @@ public class BT7_047 : CEntity_Effect
 
             bool PermanentCondition(Permanent targetPermanent)
             {
-                return targetPermanent.TopCard.CardColors.Contains(CardColor.Green) && targetPermanent.IsTamer;
+                return targetPermanent.IsTamer;
             }
 
-            cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(permanentCondition: PermanentCondition, digivolutionCost: 2, ignoreDigivolutionRequirement: false, card: card, condition: Condition));
+            cardEffects.Add(CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(
+                permanentCondition: PermanentCondition,
+                digivolutionCost: 2,
+                ignoreDigivolutionRequirement: false,
+                card: card,
+                condition: Condition,
+                cardColor: CardColor.Green,
+                asADigimon: true));
         }
+        #endregion
 
+        #region Treat this Tamer as a level 3 green Digimon for this digivolution attempt
+        if (timing == EffectTiming.BeforePayCost)
+        {
+            bool CanUseCondition(Hashtable hashtable)
+            {
+                if (CardEffectCommons.IsExistOnHand(card))
+                {
+                    bool PermanentCondition(Permanent targetPermanent)
+                    {
+                        return targetPermanent.IsTamer;
+                    }
+
+                    bool CardCondition(CardSource cardSource)
+                    {
+                        return cardSource == card;
+                    }
+
+                    return CardEffectCommons.CanTriggerWhenPermanentWouldDigivolve(
+                        hashtable,
+                        PermanentCondition,
+                        CardCondition);
+                }
+
+                return false;
+            }
+
+            ActivateClass activateClass = new ActivateClass();
+
+            activateClass.SetUpICardEffect(
+                "Treat this Tamer as a level 3 green Digimon for this digivolution attempt",
+                CanUseCondition,
+                card);
+
+            activateClass.SetUpActivateClass(
+                null,
+                ActivateCoroutine,
+                -1,
+                false,
+                "");
+
+            activateClass.SetIsBackgroundProcess(true);
+
+            IEnumerator ActivateCoroutine(Hashtable hashtable)
+            {
+                List<Permanent> targetPermanents =
+                    CardEffectCommons.GetPermanentsFromHashtable(hashtable);
+
+                if (targetPermanents == null || targetPermanents.Count == 0)
+                    yield break;
+
+                Permanent targetPermanent = targetPermanents.FirstOrDefault(
+                    permanent => permanent != null && permanent.IsTamer);
+
+                if (targetPermanent == null)
+                    yield break;
+
+                yield return CardEffectCommons.BecomeDigimonForDigivolutionAttempt(
+                    targetPermanent: targetPermanent,
+                    level: 3,
+                    color: CardColor.Green,
+                    activateClass: activateClass);
+            }
+
+            cardEffects.Add(activateClass);
+        }
+        #endregion
+
+        #region When Digivolving
         if (timing == EffectTiming.OnEnterFieldAnyone)
         {
             ActivateClass activateClass = new ActivateClass();
             activateClass.SetUpICardEffect("Suspend 1 Digimon with 6000 DP or less", CanUseCondition, card);
-            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDiscription());
+            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
             cardEffects.Add(activateClass);
 
-            string EffectDiscription()
+            string EffectDescription()
             {
                 return "[When Digivolving] If a card with [Hybrid] in its traits or [J.P. Shibayama] is in this Digimon's digivolution cards, suspend 1 of your opponent's Digimon with 6000 DP or less.";
             }
 
             bool CanSelectPermanentCondition(Permanent permanent)
             {
-                if (CardEffectCommons.IsPermanentExistsOnOpponentBattleAreaDigimon(permanent, card))
-                {
-                    if (permanent.DP <= 6000)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
+                return CardEffectCommons.IsPermanentExistsOnOpponentBattleAreaDigimon(permanent, card)
+                    && permanent.DP <= 6000;
             }
 
             bool CanUseCondition(Hashtable hashtable)
             {
-                return CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card);
+                return CardEffectCommons.IsExistOnBattleAreaDigimonTrigger(card, activateClass)
+                    && CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card);
             }
 
             bool CanActivateCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.IsExistOnBattleArea(card))
-                {
-                    if (card.PermanentOfThisCard().DigivolutionCards.Count((cardSource) => cardSource.CardTraits.Contains("Hybrid") || cardSource.CardNames.Contains("J.P. Shibayama") || cardSource.CardNames.Contains("J.P.Shibayama")) >= 1)
-                    {
-                        if (CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition))
-                        {
-                            return true;
-                        }
-                    }
-                }
-
-                return false;
+                return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass)
+                    && card.PermanentOfThisCard().DigivolutionCards.Count((cardSource) => cardSource.EqualsTraits("Hybrid") || cardSource.EqualsCardName("J.P. Shibayama")) >= 1;
             }
 
             IEnumerator ActivateCoroutine(Hashtable _hashtable)
             {
-                int maxCount = Math.Min(1, CardEffectCommons.MatchConditionPermanentCount(CanSelectPermanentCondition));
+                if (CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition))
+                {
+                    SelectPermanentEffect selectPermanentEffect = GManager.instance.GetComponent<SelectPermanentEffect>();
 
-                SelectPermanentEffect selectPermanentEffect = GManager.instance.GetComponent<SelectPermanentEffect>();
+                    selectPermanentEffect.SetUp(
+                        selectPlayer: card.Owner,
+                        canTargetCondition: CanSelectPermanentCondition,
+                        canTargetCondition_ByPreSelecetedList: null,
+                        canEndSelectCondition: null,
+                        maxCount: 1,
+                        canNoSelect: false,
+                        canEndNotMax: false,
+                        selectPermanentCoroutine: null,
+                        afterSelectPermanentCoroutine: null,
+                        mode: SelectPermanentEffect.Mode.Tap,
+                        cardEffect: activateClass);
 
-                selectPermanentEffect.SetUp(
-                    selectPlayer: card.Owner,
-                    canTargetCondition: CanSelectPermanentCondition,
-                    canTargetCondition_ByPreSelecetedList: null,
-                    canEndSelectCondition: null,
-                    maxCount: maxCount,
-                    canNoSelect: false,
-                    canEndNotMax: false,
-                    selectPermanentCoroutine: null,
-                    afterSelectPermanentCoroutine: null,
-                    mode: SelectPermanentEffect.Mode.Tap,
-                    cardEffect: activateClass);
-
-                yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
+                    yield return ContinuousController.instance.StartCoroutine(selectPermanentEffect.Activate());
+                }
             }
         }
+        #endregion
 
         return cardEffects;
     }

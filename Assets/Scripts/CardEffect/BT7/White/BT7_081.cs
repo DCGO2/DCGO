@@ -1,47 +1,30 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using System.Linq;
-using Photon;
-using System;
-using Photon.Pun;
 
+// Bokomon
 public class BT7_081 : CEntity_Effect
 {
     public override List<ICardEffect> CardEffects(EffectTiming timing, CardSource card)
     {
         List<ICardEffect> cardEffects = new List<ICardEffect>();
 
+        #region On Play
         if (timing == EffectTiming.OnEnterFieldAnyone)
         {
             ActivateClass activateClass = new ActivateClass();
             activateClass.SetUpICardEffect("Reveal the top 5 cards of deck", CanUseCondition, card);
-            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDiscription());
+            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
             cardEffects.Add(activateClass);
 
-            string EffectDiscription()
+            string EffectDescription()
             {
                 return "[On Play] Reveal the top 5 cards of your deck. Add 1 card with [Hybrid] or [Ten Warriors] in its traits and 1 Tamer card among them to your hand. Place the remaining cards at the bottom of your deck in any order.";
             }
 
             bool CanSelectCardCondition(CardSource cardSource)
             {
-                if (cardSource.CardTraits.Contains("Hybrid"))
-                {
-                    return true;
-                }
-
-                if (cardSource.CardTraits.Contains("Ten Warriors"))
-                {
-                    return true;
-                }
-
-                if (cardSource.CardTraits.Contains("TenWarriors"))
-                {
-                    return true;
-                }
-
-                return false;
+                return cardSource.EqualsTraits("Hybrid")
+                        || cardSource.EqualsTraits("Ten Warriors");
             }
 
             bool CanSelectCardCondition1(CardSource cardSource)
@@ -51,20 +34,13 @@ public class BT7_081 : CEntity_Effect
 
             bool CanUseCondition(Hashtable hashtable)
             {
-                return CardEffectCommons.CanTriggerOnPlay(hashtable, card);
+                return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
+                    && CardEffectCommons.CanTriggerOnPlay(hashtable, card);
             }
 
             bool CanActivateCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.IsExistOnBattleArea(card))
-                {
-                    if (card.Owner.LibraryCards.Count >= 1)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
+                return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass);
             }
 
             IEnumerator ActivateCoroutine(Hashtable _hashtable)
@@ -92,18 +68,20 @@ public class BT7_081 : CEntity_Effect
                 ));
             }
         }
+        #endregion
 
+        #region Your Turn
         if (timing == EffectTiming.OnEnterFieldAnyone)
         {
             ActivateClass activateClass = new ActivateClass();
             activateClass.SetUpICardEffect("Memory +2", CanUseCondition, card);
-            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, 1, false, EffectDiscription());
+            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, 1, false, EffectDescription());
             activateClass.SetHashString("Memory+2_BT7_081");
             cardEffects.Add(activateClass);
 
-            string EffectDiscription()
+            string EffectDescription()
             {
-                return "[Your Turn][Once Per Turn] When one of your Tamers digivolves, gain 2 memory.";
+                return "[Your Turn] [Once Per Turn] When one of your Tamers digivolves, gain 2 memory.";
             }
 
             bool PermanentCondition(Permanent permanent)
@@ -113,43 +91,22 @@ public class BT7_081 : CEntity_Effect
 
             bool CanUseCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.IsExistOnBattleArea(card))
-                {
-                    if (CardEffectCommons.IsOwnerTurn(card))
-                    {
-                        if (CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition))
-                        {
-                            List<CardSource> evoRoots = CardEffectCommons.GetDigivolutionRootsFromEnterFieldHashtable(hashtable, PermanentCondition);
-
-                            if (evoRoots != null)
-                            {
-                                if (evoRoots.Count((cardSource) => cardSource.IsTamer) >= 1)
-                                {
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                return false;
+                return CardEffectCommons.IsExistOnBattleAreaTrigger(card, activateClass)
+                && CardEffectCommons.IsOwnerTurn(card)
+                && CardEffectCommons.CanTriggerWhenPermanentDigivolving(hashtable, PermanentCondition, wasTamer: true);
             }
 
             bool CanActivateCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.IsExistOnBattleArea(card))
-                {
-                    return true;
-                }
-
-                return false;
+                return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass);
             }
 
             IEnumerator ActivateCoroutine(Hashtable _hashtable)
             {
-                yield return ContinuousController.instance.StartCoroutine(card.Owner.AddMemory(2, activateClass));
+                if (card.Owner.CanAddMemory(activateClass)) yield return ContinuousController.instance.StartCoroutine(card.Owner.AddMemory(2, activateClass));
             }
         }
+        #endregion
 
         return cardEffects;
     }

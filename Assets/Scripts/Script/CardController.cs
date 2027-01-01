@@ -306,6 +306,20 @@ public class PlayCardClass
         return null;
     }
 
+    private static void ClearDigivolutionAttemptEffects(IEnumerable<Permanent> permanents)
+    {
+        if (permanents == null)
+            return;
+
+        foreach (Permanent permanent in permanents
+            .Where(permanent => permanent != null)
+            .Distinct())
+        {
+            permanent.UntilDigivolutionAttemptEndEffects =
+                new List<Func<EffectTiming, ICardEffect>>();
+        }
+    }
+
     public IEnumerator PlayCard()
     {
         bool burstDigivolved = false;
@@ -313,6 +327,7 @@ public class PlayCardClass
         bool isEvolution = false;
 
         List<CardSource> playedCards_fixed = new List<CardSource>();
+        List<Permanent> digivolutionAttemptPermanents = new List<Permanent>();
 
         foreach (CardSource card in CardSources)
         {
@@ -618,6 +633,15 @@ public class PlayCardClass
             .ToList();
 
             yield return ContinuousController.instance.StartCoroutine(AutoProcessing.ActivateBackgroundEffects(hashtable, EffectTiming.BeforePayCost));
+
+            // Track Permanents that received effects lasting until the digivolution attempt ends.
+            List<Permanent> currentDigivolutionAttemptPermanents =
+                targetPermanents
+                    .Where(permanent =>
+                        permanent != null &&
+                        permanent.UntilDigivolutionAttemptEndEffects.Count > 0)
+                    .Distinct()
+                    .ToList();
 
             #region IsShowEffect()
 
@@ -955,10 +979,8 @@ public class PlayCardClass
                         }
                     }
                 }
-                else
-                {
 
-                }
+                ClearDigivolutionAttemptEffects(currentDigivolutionAttemptPermanents);
             }
 
             #endregion
@@ -995,6 +1017,15 @@ public class PlayCardClass
                 AutoProcessing.HasExecutedSameEffect));
 
             #endregion
+
+            foreach (Permanent permanent in currentDigivolutionAttemptPermanents)
+            {
+                if (permanent != null &&
+                    !digivolutionAttemptPermanents.Contains(permanent))
+                {
+                    digivolutionAttemptPermanents.Add(permanent);
+                }
+            }
 
             // add to played cards
             playedCards_fixed.Add(card);
@@ -1034,6 +1065,10 @@ public class PlayCardClass
         {
             yield return ContinuousController.instance.StartCoroutine(_successProcess(permanentCards));
         }
+
+        // The digivolution attempt has finished, including OnEnterFieldAnyone processing.
+        ClearDigivolutionAttemptEffects(digivolutionAttemptPermanents);
+        digivolutionAttemptPermanents.Clear();
 
         #endregion
 
@@ -1121,6 +1156,8 @@ public class OnEnterFieldHashtableParams
         SelectCardEffect.Root root,
         List<int> oldLevels,
         bool isFromDigimonDigivolutionCards,
+        bool wasDigimonBeforeDigivolving = false,
+        bool wasTamerBeforeDigivolving = false,
         int digiXrosCount = 0,
         int assemblyCount = 0)
     {
@@ -1145,6 +1182,10 @@ public class OnEnterFieldHashtableParams
 
         IsFromDigimonDigivolutionCards = isFromDigimonDigivolutionCards;
 
+        WasDigimonBeforeDigivolving = wasDigimonBeforeDigivolving;
+
+        WasTamerBeforeDigivolving = wasTamerBeforeDigivolving;
+
         DigixrosCount = digiXrosCount;
 
         AssemblyCount = assemblyCount;
@@ -1156,6 +1197,8 @@ public class OnEnterFieldHashtableParams
     public SelectCardEffect.Root Root { get; private set; } = SelectCardEffect.Root.None;
     public List<int> OldLevels { get; private set; } = new List<int>();
     public bool IsFromDigimonDigivolutionCards { get; private set; } = false;
+    public bool WasDigimonBeforeDigivolving { get; private set; } = false;
+    public bool WasTamerBeforeDigivolving { get; private set; } = false;
     public int DigixrosCount { get; private set; } = 0;
     public int AssemblyCount { get; private set; } = 0;
 }
@@ -1164,7 +1207,7 @@ public class OnEnterFieldHashtableParams
 
 public class PlayPermanentClass
 {
-    public PlayPermanentClass(List<CardSource> cardSources, Hashtable hashtable, Permanent targetPermanent, bool isTapped, SelectCardEffect.Root root, bool ActivateETB)
+    public PlayPermanentClass(List<CardSource> cardSources, Hashtable hashtable, Permanent targetPermanent, bool isTapped, SelectCardEffect.Root root, bool ActivateETB, List<Permanent> asADigimonTargets = null)
     {
         if (cardSources != null)
         {
@@ -1176,6 +1219,7 @@ public class PlayPermanentClass
         _isTapped = isTapped;
         _root = root;
         _activateETB = ActivateETB;
+        _asADigimonTargets = asADigimonTargets != null ? asADigimonTargets.Clone(): new List<Permanent>();
     }
 
     public void SetJogress(int[] jogressEvoRootsFrameIDs)
@@ -1216,6 +1260,7 @@ public class PlayPermanentClass
     }
 
     List<CardSource> _cardSources = new List<CardSource>();
+    List<Permanent> _asADigimonTargets = new List<Permanent>();
     Hashtable _hashtable = null;
     Permanent _targetPermanent = null;
     bool _isTapped = false;
@@ -1238,6 +1283,14 @@ public class PlayPermanentClass
     public bool isAppFusion => _appFusionFrameIDs != null && _appFusionFrameIDs.Length == 2;
 
     public IEnumerator PlayPermanent()
+    {
+        using (AsADigimonDigivolutionContext.Begin(_asADigimonTargets))
+        {
+            yield return PlayPermanentInternal();
+        }
+    }
+
+    private IEnumerator PlayPermanentInternal()
     {
         List<OnEnterFieldHashtableParams> hashtableParams = new List<OnEnterFieldHashtableParams>();
 
@@ -1296,6 +1349,8 @@ public class PlayPermanentClass
             isEvolution = false;
             List<CardSource> evoRoots = new List<CardSource>();
             List<CardSource> evoRootTops = new List<CardSource>();
+            bool wasDigimonBeforeDigivolving = false;
+            bool wasTamerBeforeDigivolving = false;
             bool played = false;
             List<int> oldLevels = new List<int>();
 
@@ -1392,6 +1447,8 @@ public class PlayPermanentClass
                             }
 
                             permanent = _targetPermanent;
+                            wasDigimonBeforeDigivolving = permanent.IsDigimon;
+                            wasTamerBeforeDigivolving = permanent.IsTamer;
                             evoRoots.Add(_targetPermanent.TopCard);
                             evoRootTops.Add(_targetPermanent.TopCard);
                             permanent.AddCardSource(card);
@@ -1479,6 +1536,10 @@ public class PlayPermanentClass
                             }
                         }
                     }
+
+                    // At least one Jogress material must have been a Digimon.
+                    wasDigimonBeforeDigivolving = evoRootPermanents.Some(
+                        evoRootPermanent => evoRootPermanent.IsDigimon);
 
                     int targetFrameID = evoRootPermanents[0].PermanentFrame.FrameID;
 
@@ -1668,6 +1729,8 @@ public class PlayPermanentClass
                             root: _root,
                             oldLevels: oldLevels,
                             isFromDigimonDigivolutionCards: isFromDigimonDigivolutionCards,
+                            wasDigimonBeforeDigivolving: wasDigimonBeforeDigivolving,
+                            wasTamerBeforeDigivolving: wasTamerBeforeDigivolving,
                             digiXrosCount: _digiXrosCount,
                             assemblyCount: _assemblyCount
                             )

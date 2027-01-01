@@ -1,37 +1,29 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using System.Linq;
-using Photon;
 using System;
-using Photon.Pun;
 
+// Susanoomon
 public class BT7_112 : CEntity_Effect
 {
     public override List<ICardEffect> CardEffects(EffectTiming timing, CardSource card)
     {
         List<ICardEffect> cardEffects = new List<ICardEffect>();
 
+        #region Alternate Digivolution Condition - Tamer
         if (timing == EffectTiming.None)
         {
             bool CanSelectCardCondition(CardSource cardSource)
             {
-                if (cardSource.CardTraits.Contains("Hybrid"))
-                {
-                    return true;
-                }
-
-                if (cardSource.IsTamer)
-                {
-                    return true;
-                }
-
-                return false;
+                return cardSource.EqualsTraits("Hybrid")
+                    || cardSource.IsTamer;
             }
 
             bool Condition()
             {
-                return card.Owner.HandCards.Contains(card) && (card.Owner.HandCards.Count(CanSelectCardCondition) + card.Owner.TrashCards.Count(CanSelectCardCondition) >= 10);
+                return card.Owner.HandCards.Contains(card)
+                    && (card.Owner.HandCards.Count(CanSelectCardCondition)
+                        + card.Owner.TrashCards.Count(CanSelectCardCondition) >= 10);
             }
 
             bool PermanentCondition(Permanent targetPermanent)
@@ -44,9 +36,12 @@ public class BT7_112 : CEntity_Effect
                 digivolutionCost: 7,
                 ignoreDigivolutionRequirement: false,
                 card: card,
-                condition: Condition));
+                condition: Condition,
+                asADigimon: true));
         }
+        #endregion
 
+        #region Before Pay Cost - Return cards to deck
         if (timing == EffectTiming.BeforePayCost)
         {
             ActivateClass activateClass = new ActivateClass();
@@ -63,52 +58,38 @@ public class BT7_112 : CEntity_Effect
             bool PermanentCondition(Permanent targetPermanent)
             {
                 return CardEffectCommons.IsPermanentExistsOnOwnerBattleArea(targetPermanent, card)
-                    && (targetPermanent.IsDigimon || targetPermanent.IsTamer);//Latest ruling is can return cards even when digivolving over level 6
+                    && (targetPermanent.IsDigimon || targetPermanent.IsTamer);
             }
 
             bool CanSelectCardCondition(CardSource cardSource)
             {
-                if (cardSource.CardTraits.Contains("Hybrid"))
-                {
-                    return true;
-                }
-
-                if (cardSource.IsTamer)
-                {
-                    return true;
-                }
-
-                return false;
+                return cardSource.EqualsTraits("Hybrid")
+                    || cardSource.IsTamer;
             }
 
             bool CanUseCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.CanTriggerWhenPermanentWouldDigivolve(hashtable, PermanentCondition, cardSource => cardSource == card))
-                {
-                    return true;
-                }
-
-                return false;
+                return CardEffectCommons.CanTriggerWhenPermanentWouldDigivolve(
+                    hashtable,
+                    PermanentCondition,
+                    cardSource => cardSource == card);
             }
 
             bool CanActivateCondition(Hashtable hashtable)
             {
-                if (card.Owner.HandCards.Count(CanSelectCardCondition) + card.Owner.TrashCards.Count(CanSelectCardCondition) >= 10)
-                {
-                    return true;
-                }
-
-                return false;
+                return card.Owner.HandCards.Count(CanSelectCardCondition)
+                        + card.Owner.TrashCards.Count(CanSelectCardCondition) >= 10;
             }
 
             IEnumerator ActivateCoroutine(Hashtable _hashtable)
             {
                 List<Permanent> permanents = CardEffectCommons.GetPermanentsFromHashtable(_hashtable);
+
                 if (permanents != null)
                 {
                     if (!permanents
                         .Filter(permanent => permanent != null && permanent.TopCard != null)
-                        .Any(permanent => permanent.IsTamer))//If digivolution is not over a tamer, trashing is optional but allowed
+                        .Any(permanent => permanent.IsTamer))
                     {
                         string selectPlayerMessage = "Will you place 10 Tamer or Hybrid cards to bottom of deck?";
                         string notSelectPlayerMessage = "The opponent is choosing if they will return cards to deck.";
@@ -119,15 +100,22 @@ public class BT7_112 : CEntity_Effect
                             new SelectionElement<bool>(message: $"No", value: false, spriteIndex: 1),
                         };
 
-                        GManager.instance.userSelectionManager.SetBoolSelection(selectionElements: command_SelectCommands, selectPlayer: card.Owner, selectPlayerMessage: selectPlayerMessage, notSelectPlayerMessage: notSelectPlayerMessage);
+                        GManager.instance.userSelectionManager.SetBoolSelection(
+                            selectionElements: command_SelectCommands,
+                            selectPlayer: card.Owner,
+                            selectPlayerMessage: selectPlayerMessage,
+                            notSelectPlayerMessage: notSelectPlayerMessage);
 
-                        yield return ContinuousController.instance.StartCoroutine(GManager.instance.userSelectionManager.WaitForEndSelect());
+                        yield return ContinuousController.instance.StartCoroutine(
+                            GManager.instance.userSelectionManager.WaitForEndSelect());
 
                         if (!GManager.instance.userSelectionManager.SelectedBoolValue)
                             yield break;
                     }
                 }
-                if (card.Owner.HandCards.Count(CanSelectCardCondition) + card.Owner.TrashCards.Count(CanSelectCardCondition) >= 10)
+
+                if (card.Owner.HandCards.Count(CanSelectCardCondition)
+                    + card.Owner.TrashCards.Count(CanSelectCardCondition) >= 10)
                 {
                     List<CardSource> libraryCards = new List<CardSource>();
 
@@ -135,13 +123,12 @@ public class BT7_112 : CEntity_Effect
                     {
                         List<CardSource> selectedCards = new List<CardSource>();
 
-                        int maxCount = Math.Min(10, card.Owner.HandCards.Count(CanSelectCardCondition));
-
+                        int maxCount = Math.Min(10,card.Owner.HandCards.Count(CanSelectCardCondition));
                         int minCount = 10 - card.Owner.TrashCards.Count(CanSelectCardCondition);
-
                         bool CanNoSelect = minCount <= 0;
 
-                        SelectHandEffect selectHandEffect = GManager.instance.GetComponent<SelectHandEffect>();
+                        SelectHandEffect selectHandEffect =
+                            GManager.instance.GetComponent<SelectHandEffect>();
 
                         selectHandEffect.SetUp(
                             selectPlayer: card.Owner,
@@ -157,18 +144,15 @@ public class BT7_112 : CEntity_Effect
                             mode: SelectHandEffect.Mode.Custom,
                             cardEffect: activateClass);
 
-                        selectHandEffect.SetUpCustomMessage("Select cards to place to the bottom of the deck.", "The opponent is selecting cards.");
+                        selectHandEffect.SetUpCustomMessage(
+                            "Select cards to place to the bottom of the deck.",
+                            "The opponent is selecting cards.");
 
                         yield return StartCoroutine(selectHandEffect.Activate());
 
                         bool CanEndSelectCondition(List<CardSource> cardSources)
                         {
-                            if (cardSources.Count < minCount)
-                            {
-                                return false;
-                            }
-
-                            return true;
+                            return cardSources.Count >= minCount;
                         }
 
                         IEnumerator SelectCardCoroutine(CardSource cardSource)
@@ -180,7 +164,8 @@ public class BT7_112 : CEntity_Effect
 
                         foreach (CardSource selectedCard in selectedCards)
                         {
-                            yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveFromAllArea(selectedCard));
+                            yield return ContinuousController.instance.StartCoroutine(
+                                CardObjectController.RemoveFromAllArea(selectedCard));
                         }
                     }
 
@@ -192,7 +177,8 @@ public class BT7_112 : CEntity_Effect
 
                         if (maxCount >= 1)
                         {
-                            SelectCardEffect selectCardEffect = GManager.instance.GetComponent<SelectCardEffect>();
+                            SelectCardEffect selectCardEffect =
+                                GManager.instance.GetComponent<SelectCardEffect>();
 
                             selectCardEffect.SetUp(
                                 canTargetCondition: CanSelectCardCondition,
@@ -212,7 +198,8 @@ public class BT7_112 : CEntity_Effect
                                 selectPlayer: card.Owner,
                                 cardEffect: activateClass);
 
-                            yield return ContinuousController.instance.StartCoroutine(selectCardEffect.Activate());
+                            yield return ContinuousController.instance.StartCoroutine(
+                                selectCardEffect.Activate());
 
                             IEnumerator SelectCardCoroutine(CardSource cardSource)
                             {
@@ -223,123 +210,105 @@ public class BT7_112 : CEntity_Effect
 
                             foreach (CardSource selectedCard in selectedCards)
                             {
-                                yield return ContinuousController.instance.StartCoroutine(CardObjectController.RemoveFromAllArea(selectedCard));
+                                yield return ContinuousController.instance.StartCoroutine(
+                                    CardObjectController.RemoveFromAllArea(selectedCard));
                             }
                         }
                     }
 
-                    yield return ContinuousController.instance.StartCoroutine(CardEffectCommons.ReturnRevealedCardsToLibraryBottom(libraryCards, activateClass));
+                    yield return ContinuousController.instance.StartCoroutine(
+                        CardEffectCommons.ReturnRevealedCardsToLibraryBottom(
+                            libraryCards,
+                            activateClass));
 
                     if (libraryCards.Count == 10)
                     {
-                        ContinuousController.instance.PlaySE(GManager.instance.GetComponent<Effects>().BuffSE);
+                        ContinuousController.instance.PlaySE(
+                            GManager.instance.GetComponent<Effects>().BuffSE);
 
-                        AddDigivolutionRequirementClass addEvolutionConditionClass = new AddDigivolutionRequirementClass();
-                        addEvolutionConditionClass.SetUpICardEffect($"Can digivolve to this card", CanUseCondition1, card);
-                        addEvolutionConditionClass.SetUpAddDigivolutionRequirementClass(getEvoCost: GetEvoCost);
-                        card.Owner.UntilCalculateFixedCostEffect.Add((_timing) => addEvolutionConditionClass);
+                        bool PermanentCondition(Permanent targetPermanent)
+                        {
+                            return targetPermanent != null
+                                && targetPermanent.IsTamer;
+                        }
+
+                        AddDigivolutionRequirementClass addEvolutionConditionClass =
+                            CardEffectFactory.AddSelfDigivolutionRequirementStaticEffect(
+                                permanentCondition: PermanentCondition,
+                                digivolutionCost: 7,
+                                ignoreDigivolutionRequirement: false,
+                                card: card,
+                                condition: null,
+                                asADigimon: true);
+
+                        card.Owner.UntilCalculateFixedCostEffect.Add(
+                            (_timing) => addEvolutionConditionClass);
 
                         #region show cost
-                        if (_hashtable != null)
+                        if (_hashtable != null
+                        && _hashtable.ContainsKey("Permanents")
+                        && _hashtable["Permanents"] is List<Permanent>)
                         {
-                            if (_hashtable.ContainsKey("Permanents"))
+                            List<Permanent> Permanents =
+                                (List<Permanent>)_hashtable["Permanents"];
+
+                            if (Permanents != null
+                            && Permanents.Count >= 1
+                            && _hashtable.ContainsKey("IPlayCard")
+                            && _hashtable["IPlayCard"] is PlayCardClass)
                             {
-                                if (_hashtable["Permanents"] is List<Permanent>)
+                                PlayCardClass playCard =
+                                    (PlayCardClass)_hashtable["IPlayCard"];
+
+                                if (playCard != null
+                                && (!playCard.isJogress
+                                    && playCard.PayCost))
                                 {
-                                    List<Permanent> Permanents = (List<Permanent>)_hashtable["Permanents"];
+                                    Permanent Permanent = Permanents[0];
 
-                                    if (Permanents != null)
+                                    if (Permanent != null
+                                    && Permanent.TopCard != null
+                                    && _hashtable.ContainsKey("Card"))
                                     {
-                                        if (Permanents.Count >= 1)
+                                        CardSource Card =
+                                            (CardSource)_hashtable["Card"];
+
+                                        if (Card != null)
                                         {
-                                            if (_hashtable.ContainsKey("IPlayCard"))
-                                            {
-                                                if (_hashtable["IPlayCard"] is PlayCardClass)
-                                                {
-                                                    PlayCardClass playCard = (PlayCardClass)_hashtable["IPlayCard"];
-
-                                                    if (playCard != null)
-                                                    {
-                                                        if (!playCard.isJogress && playCard.PayCost)
-                                                        {
-                                                            Permanent Permanent = Permanents[0];
-
-                                                            if (Permanent != null)
-                                                            {
-                                                                if (Permanent.TopCard != null)
-                                                                {
-                                                                    if (_hashtable.ContainsKey("Card"))
-                                                                    {
-                                                                        CardSource Card = (CardSource)_hashtable["Card"];
-
-                                                                        if (Card != null)
-                                                                        {
-                                                                            GManager.instance.memoryObject.ShowMemoryPredictionLine(Card.Owner.ExpectedMemory(Card.PayingCost(playCard.Root, Permanents, checkAvailability: false)));
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                            GManager.instance.memoryObject.ShowMemoryPredictionLine(
+                                                Card.Owner.ExpectedMemory(
+                                                    Card.PayingCost(
+                                                        playCard.Root,
+                                                        Permanents,
+                                                        checkAvailability: false)));
                                         }
                                     }
                                 }
                             }
                         }
                         #endregion
-
-                        bool CanUseCondition1(Hashtable hashtable)
-                        {
-                            return true;
-                        }
-
-                        int GetEvoCost(Permanent permanent, CardSource cardSource, CardEffectCommons.IgnoreRequirement ignore, bool ignoreDigivolutionCondition)
-                        {
-                            if ((CardSourceCondition(cardSource) && PermanentCondition(permanent)))
-                            {
-                                return 7;
-                            }
-
-                            return -1;
-                        }
-
-                        bool PermanentCondition(Permanent targetPermanent)
-                        {
-                            if (targetPermanent != null)
-                            {
-                                if (targetPermanent.IsTamer)
-                                {
-                                    return true;
-                                }
-                            }
-
-                            return false;
-                        }
-
-                        bool CardSourceCondition(CardSource cardSource)
-                        {
-                            return cardSource == card;
-                        }
                     }
                 }
             }
-        }
+        }        
+        #endregion
 
+        #region Security A. +2
         if (timing == EffectTiming.None)
         {
             cardEffects.Add(CardEffectFactory.ChangeSelfSAttackStaticEffect(changeValue: 2, isInheritedEffect: false, card: card, condition: null));
         }
+        #endregion
 
+        #region When Digivolving
         if (timing == EffectTiming.OnEnterFieldAnyone)
         {
             ActivateClass activateClass = new ActivateClass();
             activateClass.SetUpICardEffect("Delete 1 Digimon", CanUseCondition, card);
-            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDiscription());
+            activateClass.SetUpActivateClass(CanActivateCondition, ActivateCoroutine, -1, false, EffectDescription());
             cardEffects.Add(activateClass);
 
-            string EffectDiscription()
+            string EffectDescription()
             {
                 return "[When Digivolving] Delete 1 of your opponent's Digimon.";
             }
@@ -351,28 +320,19 @@ public class BT7_112 : CEntity_Effect
 
             bool CanUseCondition(Hashtable hashtable)
             {
-                return CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card);
+                return CardEffectCommons.IsExistOnBattleAreaDigimonTrigger(card, activateClass)
+                    && CardEffectCommons.CanTriggerWhenDigivolving(hashtable, card);
             }
 
             bool CanActivateCondition(Hashtable hashtable)
             {
-                if (CardEffectCommons.IsExistOnBattleArea(card))
-                {
-                    if (CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition))
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
+                return CardEffectCommons.IsExistOnBattleAreaActivate(card, activateClass);
             }
 
             IEnumerator ActivateCoroutine(Hashtable _hashtable)
             {
                 if (CardEffectCommons.HasMatchConditionPermanent(CanSelectPermanentCondition))
                 {
-                    int maxCount = Math.Min(1, CardEffectCommons.MatchConditionPermanentCount(CanSelectPermanentCondition));
-
                     SelectPermanentEffect selectPermanentEffect = GManager.instance.GetComponent<SelectPermanentEffect>();
 
                     selectPermanentEffect.SetUp(
@@ -380,7 +340,7 @@ public class BT7_112 : CEntity_Effect
                         canTargetCondition: CanSelectPermanentCondition,
                         canTargetCondition_ByPreSelecetedList: null,
                         canEndSelectCondition: null,
-                        maxCount: maxCount,
+                        maxCount: 1,
                         canNoSelect: false,
                         canEndNotMax: false,
                         selectPermanentCoroutine: null,
@@ -392,6 +352,7 @@ public class BT7_112 : CEntity_Effect
                 }
             }
         }
+        #endregion
 
         return cardEffects;
     }
