@@ -552,7 +552,12 @@ public class CardSource : MonoBehaviour
             return result;
         }
 
-        List<AddDigivolutionRequirementClass> requirements = EffectList(EffectTiming.None)
+        List<ICardEffect> effects = new List<ICardEffect>();
+
+        effects.AddRange(EffectList(EffectTiming.None));
+        effects.AddRange(Owner.EffectList(EffectTiming.None));
+
+        List<AddDigivolutionRequirementClass> requirements = effects
             .Filter(cardEffect =>
                 cardEffect is AddDigivolutionRequirementClass
                 && ((AddDigivolutionRequirementClass)cardEffect).AsADigimon
@@ -583,7 +588,6 @@ public class CardSource : MonoBehaviour
 
         return result;
     }
-
     #endregion
 
     #region evoCosts

@@ -1207,7 +1207,7 @@ public class OnEnterFieldHashtableParams
 
 public class PlayPermanentClass
 {
-    public PlayPermanentClass(List<CardSource> cardSources, Hashtable hashtable, Permanent targetPermanent, bool isTapped, SelectCardEffect.Root root, bool ActivateETB)
+    public PlayPermanentClass(List<CardSource> cardSources, Hashtable hashtable, Permanent targetPermanent, bool isTapped, SelectCardEffect.Root root, bool ActivateETB, List<Permanent> asADigimonTargets = null)
     {
         if (cardSources != null)
         {
@@ -1219,6 +1219,7 @@ public class PlayPermanentClass
         _isTapped = isTapped;
         _root = root;
         _activateETB = ActivateETB;
+        _asADigimonTargets = asADigimonTargets != null ? asADigimonTargets.Clone(): new List<Permanent>();
     }
 
     public void SetJogress(int[] jogressEvoRootsFrameIDs)
@@ -1259,6 +1260,7 @@ public class PlayPermanentClass
     }
 
     List<CardSource> _cardSources = new List<CardSource>();
+    List<Permanent> _asADigimonTargets = new List<Permanent>();
     Hashtable _hashtable = null;
     Permanent _targetPermanent = null;
     bool _isTapped = false;
@@ -1281,6 +1283,14 @@ public class PlayPermanentClass
     public bool isAppFusion => _appFusionFrameIDs != null && _appFusionFrameIDs.Length == 2;
 
     public IEnumerator PlayPermanent()
+    {
+        using (AsADigimonDigivolutionContext.Begin(_asADigimonTargets))
+        {
+            yield return PlayPermanentInternal();
+        }
+    }
+
+    private IEnumerator PlayPermanentInternal()
     {
         List<OnEnterFieldHashtableParams> hashtableParams = new List<OnEnterFieldHashtableParams>();
 
