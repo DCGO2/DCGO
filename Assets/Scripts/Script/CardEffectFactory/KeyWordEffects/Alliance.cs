@@ -52,7 +52,8 @@ public partial class CardEffectFactory
 
         bool CanActivateCondition(Hashtable hashtable)
         {
-            return CardEffectCommons.CanActivateAlliance(hashtable, card);
+            return CardEffectCommons.CanActivateAlliance(hashtable, card)
+                && (condition == null || condition());
         }
 
         IEnumerator ActivateCoroutine(Hashtable _hashtable)

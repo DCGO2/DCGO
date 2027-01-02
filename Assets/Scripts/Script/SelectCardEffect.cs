@@ -59,6 +59,7 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
         _isDeckBottom = false;
         _isDeckTop = false;
         _preserveCardOrder = false;
+        _preserveOrderWithinGroups = false;
         _notAddLog = false;
         _isSecurity = false;
         _allowFaceDown = false;
@@ -96,6 +97,11 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
     public void SetPreserveCardOrder()
     {
         _preserveCardOrder = true;
+    }
+
+    public void SetPreserveOrderWithinGroups()
+    {
+        _preserveOrderWithinGroups = true;
     }
 
     public void SetNotShowCard()
@@ -256,6 +262,7 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
         private bool _isDeckBottom;
         private bool _isDeckTop;
         private bool _preserveCardOrder;
+        private bool _preserveOrderWithinGroups;
 
         private string _customMessage;
         private string _customMessage_Enemy;
@@ -307,6 +314,7 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
             _isDeckBottom = selection._isDeckBottom;
             _isDeckTop = selection._isDeckTop;
             _preserveCardOrder = selection._preserveCardOrder;
+            _preserveOrderWithinGroups = selection._preserveOrderWithinGroups;
 
             _customMessage = selection._customMessage;
             _customMessage_Enemy = selection._customMessage_Enemy;
@@ -359,6 +367,7 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
             selection._isDeckBottom = _isDeckBottom;
             selection._isDeckTop = _isDeckTop;
             selection._preserveCardOrder = _preserveCardOrder;
+            selection._preserveOrderWithinGroups = _preserveOrderWithinGroups;
 
             selection._customMessage = _customMessage;
             selection._customMessage_Enemy = _customMessage_Enemy;
@@ -393,6 +402,7 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
     bool _isDeckBottom = false;
     bool _isDeckTop = false;
     bool _preserveCardOrder = false;
+    bool _preserveOrderWithinGroups = false;
 
     string _customMessage = null;
     string _customMessage_Enemy = null;
@@ -622,7 +632,10 @@ public class SelectCardEffect : MonoBehaviourPunCallbacks
 
                     if (!_preserveCardOrder && (_root == Root.Library || _root == Root.Trash))
                     {
-                        RootCards = DeckData.SortedCardsList(RootCards);
+                        if (!_preserveOrderWithinGroups)
+                        {
+                            RootCards = DeckData.SortedCardsList(RootCards);
+                        }
 
                         List<CardSource> matchConditionCards = new List<CardSource>();
                         List<CardSource> notMatchConditionCards = new List<CardSource>();

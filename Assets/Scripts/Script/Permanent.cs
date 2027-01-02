@@ -3077,6 +3077,18 @@ public class Permanent
     {
         get
         {
+            return AllianceCount > 0;
+        }
+    }
+    #endregion
+
+    #region Alliance Count
+    public int AllianceCount
+    {
+        get
+        {
+            int count = 0;
+
             Hashtable hashtable = new Hashtable(){
                 {"AttackingPermanent", this}
             };
@@ -3092,7 +3104,7 @@ public class Permanent
                         {
                             if (cardEffect.CanTrigger(hashtable))
                             {
-                                return true;
+                                count++;
                             }
                         }
                     }
@@ -3111,7 +3123,7 @@ public class Permanent
                         {
                             if (cardEffect.CanTrigger(hashtable))
                             {
-                                return true;
+                                count++;
                             }
                         }
                     }
@@ -3125,14 +3137,14 @@ public class Permanent
                     {
                         if (cardEffect.CanTrigger(hashtable))
                         {
-                            return true;
+                            count++;
                         }
                     }
                 }
                 #endregion
             }
 
-            return false;
+            return count;
         }
     }
     #endregion

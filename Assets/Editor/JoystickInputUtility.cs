@@ -26,7 +26,7 @@ public static class JoystickInputUtility
 
         int changed = 0;
 
-        for (int i = 0; i < axes.arraySize; i++)
+        for (int i = axes.arraySize - 1; i >= 0; i--)
         {
             SerializedProperty axis = axes.GetArrayElementAtIndex(i);
 
@@ -48,29 +48,28 @@ public static class JoystickInputUtility
                 IsJoystickBinding(altPositive.stringValue) ||
                 IsJoystickBinding(altNegative.stringValue);
 
-            if (!isJoystickAxis && !hasJoystickBinding)
-                continue;
-
             if (isJoystickAxis)
             {
-                type.intValue = 0;
-                positive.stringValue = "";
-                negative.stringValue = "";
-                altPositive.stringValue = "";
-                altNegative.stringValue = "";
+                string axisName =
+                    axis.FindPropertyRelative("m_Name").stringValue;
+
+                axes.DeleteArrayElementAtIndex(i);
+                changed++;
+
+                Debug.Log("Removed joystick axis: " + axisName);
             }
-            else
+            else if (hasJoystickBinding)
             {
                 ClearJoystickBinding(positive);
                 ClearJoystickBinding(negative);
                 ClearJoystickBinding(altPositive);
                 ClearJoystickBinding(altNegative);
+
+                changed++;
+
+                Debug.Log("Cleared joystick bindings: " +
+                    axis.FindPropertyRelative("m_Name").stringValue);
             }
-
-            changed++;
-
-            Debug.Log("Disabled joystick input: " +
-                axis.FindPropertyRelative("m_Name").stringValue);
         }
 
         inputManager.ApplyModifiedProperties();
