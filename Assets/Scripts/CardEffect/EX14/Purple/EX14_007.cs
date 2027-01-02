@@ -21,7 +21,7 @@ namespace DCGO.CardEffects.EX14
                 cardEffects.Add(activateClass);
 
                 string EffectDescription()
-                    => "[Your Turn] [Once Per Turn] When your opponent's hand is trashed from, <Draw 1> and trash 1 card in your hand.";              
+                    => "[All Turns] [Once Per Turn] When effects play any of your opponent's Digimon, <Draw 1> and trash 1 card in your hand.";              
 
                 bool CanUseCondition(Hashtable hashtable)
                     => CardEffectCommons.IsExistOnBattleAreaDigimonTrigger(card, activateClass)
